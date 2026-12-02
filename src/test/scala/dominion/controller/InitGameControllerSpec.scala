@@ -248,7 +248,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
         InitGameEvent.PlaySetSelected(PlaySet.FirstGame)
     }
 
-    "return None when player count input is null" in {
+    "return None when player count input reaches EOF" in {
       val (result, observer) = runController("")
 
       result shouldBe None
@@ -258,7 +258,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
       )
     }
 
-    "return None when PlaySet input is null" in {
+    "return None when PlaySet input reaches EOF" in {
       val (result, observer) = runController("2\n")
 
       result shouldBe None

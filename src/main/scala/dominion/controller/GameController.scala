@@ -3,7 +3,7 @@ package dominion.controller
 import dominion.model.*
 import dominion.util.{Observable, Observer}
 import scala.io.StdIn.readLine
-import scala.util.control.NonFatal
+import scala.util.{Failure, Success, Try}
 
 /** Events consumed by GameView. The controller never performs presentation. */
 sealed trait GameControllerEvent
@@ -74,43 +74,58 @@ final class GameController(
 
   /** Returns false only when the input loop should terminate. */
   def execute(command: String): Boolean = {
-    val input = Option(command).getOrElse("").trim
-    if (input.isEmpty) return true
+    val input = command.trim
+    if (input.isEmpty) true
+    else {
+      val separator = input.indexWhere(_.isWhitespace)
+      val action = if (separator < 0) input.toLowerCase
+        else input.substring(0, separator).toLowerCase
+      val argument = if (separator < 0) ""
+        else input.substring(separator).trim
 
-    val separator = input.indexWhere(_.isWhitespace)
-    val action = if (separator < 0) input.toLowerCase
-      else input.substring(0, separator).toLowerCase
-    val argument = if (separator < 0) ""
-      else input.substring(separator).trim
-
-    try {
-      action match {
-        case "play" => playHandCard(parseHandIndex(argument))
-        case "treasure" => playTreasure(parseHandIndex(argument))
-        case "buy" =>
-          require(argument.nonEmpty, "Usage: buy <card name>")
-          buy(argument)
-        case "phase" | "end" => advancePhase()
-        case "undo" =>
-          if (!undo()) notifyObservers(GameControllerEvent.ShowMessage(
-            "Nichts zum Rückgängigmachen vorhanden."))
-        case "redo" =>
-          if (!redo()) notifyObservers(GameControllerEvent.ShowMessage(
-            "Nichts zum Wiederholen vorhanden."))
-        case "status" | "show" =>
-          notifyObservers(GameControllerEvent.ShowGame)
-        case "help" => notifyObservers(GameControllerEvent.ShowHelp)
-        case "quit" | "exit" => return false
-        case other =>
+      Try {
+        action match {
+          case "play" =>
+            playHandCard(parseHandIndex(argument))
+            true
+          case "treasure" =>
+            playTreasure(parseHandIndex(argument))
+            true
+          case "buy" =>
+            require(argument.nonEmpty, "Usage: buy <card name>")
+            buy(argument)
+            true
+          case "phase" | "end" =>
+            advancePhase()
+            true
+          case "undo" =>
+            if (!undo()) notifyObservers(GameControllerEvent.ShowMessage(
+              "Nichts zum Rückgängigmachen vorhanden."))
+            true
+          case "redo" =>
+            if (!redo()) notifyObservers(GameControllerEvent.ShowMessage(
+              "Nichts zum Wiederholen vorhanden."))
+            true
+          case "status" | "show" =>
+            notifyObservers(GameControllerEvent.ShowGame)
+            true
+          case "help" =>
+            notifyObservers(GameControllerEvent.ShowHelp)
+            true
+          case "quit" | "exit" => false
+          case other =>
+            notifyObservers(GameControllerEvent.ShowMessage(
+              s"Unbekannter Befehl: $other. 'help' zeigt die Befehle."))
+            true
+        }
+      } match {
+        case Success(continue) => continue
+        case Failure(exception) =>
           notifyObservers(GameControllerEvent.ShowMessage(
-            s"Unbekannter Befehl: $other. 'help' zeigt die Befehle."))
+            s"Zug abgelehnt: ${Option(exception.getMessage).getOrElse("Ungültiger Zug")}"))
+          true
       }
-    } catch {
-      case NonFatal(exception) =>
-        notifyObservers(GameControllerEvent.ShowMessage(
-          s"Zug abgelehnt: ${Option(exception.getMessage).getOrElse("Ungültiger Zug")}"))
     }
-    true
   }
 
   def run(): Unit = {
@@ -121,9 +136,10 @@ final class GameController(
     while (running) {
       notifyObservers(GameControllerEvent.ShowPrompt(
         s"${game.currentPlayer.id}/${game.currentPhase} >"))
-      val line = readLine()
-      if (line == null) running = false
-      else running = execute(line)
+      Option(readLine()) match {
+        case Some(line) => running = execute(line)
+        case None => running = false
+      }
     }
   }
 

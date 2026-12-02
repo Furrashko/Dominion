@@ -3,6 +3,7 @@ package dominion.model
 import dominion.model.playset.PlaySetCatalog
 import dominion.model.table.{PlayTable, PlayTableFactory}
 import dominion.util.{Observable, PlaySet}
+import scala.util.{Failure, Success, Try}
 
 sealed trait GameEvent
 final case class CurrentPlayerChanged(player: Player) extends GameEvent
@@ -110,17 +111,17 @@ class Game(
     val before = snapshot
     bufferedEvents = Some(Vector.empty)
 
-    val result =
-      try {
-        val value = operation
-        checkGameEnd()
-        value
-      } catch {
-        case exception: Throwable =>
-          restore(before)
-          bufferedEvents = None
-          throw exception
-      }
+    val result = Try {
+      val value = operation
+      checkGameEnd()
+      value
+    } match {
+      case Success(value) => value
+      case Failure(exception) =>
+        restore(before)
+        bufferedEvents = None
+        throw exception
+    }
 
     val committedEvents = bufferedEvents.getOrElse(Vector.empty) :+ GameUpdated(reason)
     past = before :: past

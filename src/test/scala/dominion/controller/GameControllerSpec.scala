@@ -388,14 +388,6 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       observer.events shouldBe empty
     }
 
-    "handle null commands" in {
-      val (controller, observer) = createController()
-
-      controller.execute(null) shouldBe true
-
-      observer.events shouldBe empty
-    }
-
     "handle commands case-insensitively" in {
       val game = createGame()
       val (controller, observer) = createController(game)
@@ -443,7 +435,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       } shouldBe true
     }
 
-    "stop the input loop when input is null" in {
+    "stop the input loop when input reaches EOF" in {
       val (controller, observer) = createController()
 
       TestConsole.withInput("")(controller.run())

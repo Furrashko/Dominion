@@ -46,7 +46,7 @@ class MainMenuControllerSpec extends AnyWordSpec with Matchers {
       observer.events should contain(MainMenuEvent.ShowMenu)
     }
 
-    "exit when the input is null" in {
+    "exit when the input reaches EOF" in {
       val (_, observer) = runController("")
 
       observer.events shouldBe Vector(

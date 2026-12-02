@@ -49,7 +49,7 @@ class ActionContextSpec extends AnyWordSpec with Matchers {
   "ActionContext" should {
     "expose its game, player, table and decisions" in {
       val context = createContext()
-      context.game should not be null
+      context.game shouldBe a[Game]
       context.player shouldBe context.game.currentPlayer
       context.table shouldBe context.game.playTable
       context.decisions shouldBe DecisionProvider.default

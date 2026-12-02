@@ -126,32 +126,31 @@ final class GameView extends Observer[GameControllerEvent] with DecisionProvider
     allowEmpty: Boolean
   ): Option[List[Int]] = {
     @tailrec
-    def loop(): Option[List[Int]] = {
-      val raw = readLine()
-      if (raw == null) None
-      else {
-        val value = raw.trim
-        if (value.isEmpty && allowEmpty) Some(Nil)
-        else {
-          val indices = value.split("[,\\s]+").toList
-            .flatMap(_.toIntOption).map(_ - 1)
-          val valid =
-            indices.nonEmpty &&
-              indices.distinct.size == indices.size &&
-              indices.forall(index => index >= 0 && index < cards.size) &&
-              requiredCount.forall(_ == indices.size)
-
-          if (valid) Some(indices)
+    def loop(): Option[List[Int]] =
+      Option(readLine()) match {
+        case None => None
+        case Some(raw) =>
+          val value = raw.trim
+          if (value.isEmpty && allowEmpty) Some(Nil)
           else {
-            val countHint = requiredCount.fold("beliebig viele")(_.toString)
-            println(
-              s"Ungültige Auswahl. Gib $countHint unterschiedliche Indizes aus 1 bis ${cards.size} ein."
-            )
-            loop()
+            val indices = value.split("[,\\s]+").toList
+              .flatMap(_.toIntOption).map(_ - 1)
+            val valid =
+              indices.nonEmpty &&
+                indices.distinct.size == indices.size &&
+                indices.forall(index => index >= 0 && index < cards.size) &&
+                requiredCount.forall(_ == indices.size)
+
+            if (valid) Some(indices)
+            else {
+              val countHint = requiredCount.fold("beliebig viele")(_.toString)
+              println(
+                s"Ungültige Auswahl. Gib $countHint unterschiedliche Indizes aus 1 bis ${cards.size} ein."
+              )
+              loop()
+            }
           }
-        }
       }
-    }
     loop()
   }
 }
