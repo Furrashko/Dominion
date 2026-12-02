@@ -1,11 +1,9 @@
 package dominion.controller.strategy
 
-class HelpStrategy(
-    printMessage: String => Unit
-) extends MenuStrategy {
+class HelpStrategy extends MenuStrategy {
 
   override def execute(): Boolean = {
-    printMessage("print help... feature coming soon™")
+    println("print help... feature coming soon™")
     true
   }
 }

@@ -3,7 +3,7 @@ package dominion.controller
 
 import dominion.model.*
 import dominion.model.playset.PlaySetCatalog
-import dominion.util.{Observer, PlaySet}
+import dominion.util.{Observer, PlaySet, TestConsole}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -16,17 +16,13 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
       events :+= event
   }
 
-  private def controller(
-                          inputs: Iterator[String]
-                        ): (InitGameController, TestObserver) = {
-    val instance = new InitGameController(
-      () => if (inputs.hasNext) inputs.next() else null
-    )
-
+  private def runController(input: String): (Option[Game], TestObserver) = {
+    val instance = new InitGameController
     val observer = new TestObserver
     instance.addObserver(observer)
 
-    (instance, observer)
+    val result = TestConsole.withInput(input)(instance.run())
+    (result, observer)
   }
 
   "InitGameController.parseNumberInput" should {
@@ -75,7 +71,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
   "InitGameController.createGame" should {
 
     "create a game with two players" in {
-      val instance = new InitGameController(() => "0")
+      val instance = new InitGameController
 
       val game = instance.createGame(
         2,
@@ -90,7 +86,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "create a game with eight players" in {
-      val instance = new InitGameController(() => "0")
+      val instance = new InitGameController
 
       val game = instance.createGame(
         8,
@@ -105,7 +101,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "deal five initial cards to every player" in {
-      val instance = new InitGameController(() => "0")
+      val instance = new InitGameController
 
       val game = instance.createGame(
         4,
@@ -117,7 +113,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "leave five cards in every player's draw pile" in {
-      val instance = new InitGameController(() => "0")
+      val instance = new InitGameController
 
       val game = instance.createGame(
         4,
@@ -129,7 +125,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "create independent player instances" in {
-      val instance = new InitGameController(() => "0")
+      val instance = new InitGameController
 
       val game = instance.createGame(
         2,
@@ -141,7 +137,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "reject fewer than two players" in {
-      val instance = new InitGameController(() => "0")
+      val instance = new InitGameController
 
       an[IllegalArgumentException] should be thrownBy {
         instance.createGame(1, GameMode.StandardDeck, None)
@@ -149,7 +145,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "reject more than eight players" in {
-      val instance = new InitGameController(() => "0")
+      val instance = new InitGameController
 
       an[IllegalArgumentException] should be thrownBy {
         instance.createGame(9, GameMode.StandardDeck, None)
@@ -160,11 +156,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
   "InitGameController.run" should {
 
     "create a game with valid player count and playset input" in {
-      val (instance, observer) = controller(
-        Iterator("4", "0")
-      )
-
-      val result = instance.run()
+      val (result, observer) = runController("4\n0\n")
 
       result shouldBe defined
       result.get.players should have size 4
@@ -181,31 +173,19 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "create a game with the minimum player count" in {
-      val (instance, _) = controller(
-        Iterator("2", "0")
-      )
-
-      val result = instance.run()
+      val (result, _) = runController("2\n0\n")
 
       result.get.players should have size 2
     }
 
     "create a game with the maximum player count" in {
-      val (instance, _) = controller(
-        Iterator("8", "0")
-      )
-
-      val result = instance.run()
+      val (result, _) = runController("8\n0\n")
 
       result.get.players should have size 8
     }
 
     "publish an invalid input event and retry after invalid player count" in {
-      val (instance, observer) = controller(
-        Iterator("abc", "1", "3", "0")
-      )
-
-      val result = instance.run()
+      val (result, observer) = runController("abc\n1\n3\n0\n")
 
       result.get.players should have size 3
 
@@ -215,11 +195,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "publish an invalid event for an unavailable PlaySet" in {
-      val (instance, observer) = controller(
-        Iterator("2", "1", "0")
-      )
-
-      val result = instance.run()
+      val (result, observer) = runController("2\n1\n0\n")
 
       result shouldBe defined
       result.get.playSet shouldBe Some(PlaySet.FirstGame)
@@ -232,11 +208,9 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "reject an unavailable PlaySet identifier" in {
-      val (instance, observer) = controller(
-        Iterator("2", "999", "0")
-      )
+      val (result, observer) = runController("2\n999\n0\n")
 
-      instance.run() shouldBe defined
+      result shouldBe defined
 
       observer.events.count {
         case InitGameEvent.InvalidPlaySetInput(_) => true
@@ -245,11 +219,9 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "reject non-numeric PlaySet input" in {
-      val (instance, observer) = controller(
-        Iterator("2", "invalid", "0")
-      )
+      val (result, observer) = runController("2\ninvalid\n0\n")
 
-      instance.run() shouldBe defined
+      result shouldBe defined
 
       observer.events should contain(
         InitGameEvent.InvalidPlaySetInput(
@@ -259,11 +231,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "publish the initial prompt events in the correct order" in {
-      val (instance, observer) = controller(
-        Iterator("2", "0")
-      )
-
-      instance.run()
+      val (_, observer) = runController("2\n0\n")
 
       observer.events.take(4) shouldBe Vector(
         InitGameEvent.ShowPlayerCountPrompt,
@@ -274,22 +242,16 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "publish the selected PlaySet as the last event" in {
-      val (instance, observer) = controller(
-        Iterator("2", "0")
-      )
-
-      instance.run()
+      val (_, observer) = runController("2\n0\n")
 
       observer.events.last shouldBe
         InitGameEvent.PlaySetSelected(PlaySet.FirstGame)
     }
 
     "return None when player count input is null" in {
-      val (instance, observer) = controller(
-        Iterator(null)
-      )
+      val (result, observer) = runController("")
 
-      instance.run() shouldBe None
+      result shouldBe None
 
       observer.events shouldBe Vector(
         InitGameEvent.ShowPlayerCountPrompt
@@ -297,11 +259,9 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "return None when PlaySet input is null" in {
-      val (instance, observer) = controller(
-        Iterator("2", null)
-      )
+      val (result, observer) = runController("2\n")
 
-      instance.run() shouldBe None
+      result shouldBe None
 
       observer.events should contain(
         InitGameEvent.ShowPlaySets
@@ -312,11 +272,9 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "not create a game when player count input is invalid and terminates" in {
-      val (instance, _) = controller(
-        Iterator("invalid", null)
-      )
+      val (result, _) = runController("invalid\n")
 
-      instance.run() shouldBe None
+      result shouldBe None
     }
   }
 }

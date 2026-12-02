@@ -1,6 +1,7 @@
 package dominion.controller
 
 import scala.annotation.tailrec
+import scala.io.StdIn.readLine
 
 import dominion.model.*
 import dominion.model.playset.PlaySetCatalog
@@ -21,12 +22,12 @@ object InitGameController {
     input.toIntOption.filter(number => number >= min && number <= max)
 }
 
-class InitGameController(readInput: () => String) extends Observable[InitGameEvent] {
+class InitGameController extends Observable[InitGameEvent] {
 
   private def readNumberInput(min: Int, max: Int): Option[Int] = {
     @tailrec
     def loop(): Option[Int] =
-      Option(readInput()) match {
+      Option(readLine()) match {
         case None => None
         case Some(input) =>
           InitGameController.parseNumberInput(input, min, max) match {
@@ -45,7 +46,7 @@ class InitGameController(readInput: () => String) extends Observable[InitGameEve
 
     @tailrec
     def loop(): Option[PlaySet] =
-      Option(readInput()) match {
+      Option(readLine()) match {
         case None => None
         case Some(input) =>
           input.toIntOption.flatMap(id => available.find(_.id == id)) match {

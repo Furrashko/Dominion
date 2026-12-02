@@ -1,12 +1,10 @@
 package dominion.controller.strategy
 
-class CheatModeStrategy(
-    printMessage: String => Unit
-) extends MenuStrategy {
+class CheatModeStrategy extends MenuStrategy {
 
   override def execute(): Boolean = {
     // The actual cheat-mode rules are not implemented yet.
-    printMessage("Cheat Mode selected.")
+    println("Cheat Mode selected.")
     true
   }
 }

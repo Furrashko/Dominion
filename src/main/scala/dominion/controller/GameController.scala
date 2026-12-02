@@ -2,6 +2,7 @@ package dominion.controller
 
 import dominion.model.*
 import dominion.util.{Observable, Observer}
+import scala.io.StdIn.readLine
 import scala.util.control.NonFatal
 
 /** Events consumed by GameView. The controller never performs presentation. */
@@ -20,7 +21,6 @@ object GameControllerEvent {
  */
 final class GameController(
   val game: Game,
-  readInput: () => String,
   decisions: DecisionProvider = DecisionProvider.default
 ) extends Observable[GameControllerEvent] {
 
@@ -121,7 +121,7 @@ final class GameController(
     while (running) {
       notifyObservers(GameControllerEvent.ShowPrompt(
         s"${game.currentPlayer.id}/${game.currentPhase} >"))
-      val line = readInput()
+      val line = readLine()
       if (line == null) running = false
       else running = execute(line)
     }

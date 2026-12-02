@@ -1,6 +1,7 @@
 package dominion.controller
 
 import scala.annotation.tailrec
+import scala.io.StdIn.readLine
 
 import dominion.controller.strategy.*
 import dominion.model.Game
@@ -12,16 +13,14 @@ enum MainMenuEvent {
 }
 
 class MainMenuController(
-                          readInput: () => String,
-                          printMessage: String => Unit,
                           startGame: Game => Unit
                         ) extends Observable[MainMenuEvent] {
 
   private val strategies: Map[String, MenuStrategy] = Map(
-    "0" -> new CheatModeStrategy(printMessage),
-    "1" -> new StandardGameStrategy(readInput, printMessage, startGame),
-    "help" -> new HelpStrategy(printMessage),
-    "exit" -> new ExitStrategy(printMessage)
+    "0" -> new CheatModeStrategy,
+    "1" -> new StandardGameStrategy(startGame),
+    "help" -> new HelpStrategy,
+    "exit" -> new ExitStrategy
   )
 
   def run(): Unit = {
@@ -30,7 +29,7 @@ class MainMenuController(
     def loop(): Unit = {
       notifyObservers(MainMenuEvent.ShowMenu)
 
-      Option(readInput()) match {
+      Option(readLine()) match {
         case None =>
           notifyObservers(
             MainMenuEvent.ShowMessage("Exiting Dominion...")

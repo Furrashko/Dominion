@@ -4,7 +4,7 @@ package dominion.view
 import dominion.controller.{GameController, GameControllerEvent}
 import dominion.model.*
 import dominion.model.actioncard.Smithy
-import dominion.util.PlaySet
+import dominion.util.{PlaySet, TestConsole}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -17,153 +17,143 @@ class GameViewSpec extends AnyWordSpec with Matchers {
       Some(PlaySet.FirstGame)
     )
 
-  private def createView(
-                          inputs: Iterator[String] = Iterator.empty
-                        ): (GameView, Vector[String] => Vector[String]) = {
-    var messages = Vector.empty[String]
-    val view = new GameView(
-      () => if (inputs.hasNext) inputs.next() else null,
-      message => messages :+= message
-    )
-    (view, _ => messages)
-  }
+  private def withView[A](input: String = "")(body: GameView => A): (A, String) =
+    TestConsole.capture {
+      TestConsole.withInput(input) {
+        body(new GameView)
+      }
+    }
 
   "GameView" should {
 
     "attach itself to a controller" in {
-      val game = createGame()
-      val controller = new GameController(game, () => "quit")
-      var messages = Vector.empty[String]
+      val controller = new GameController(createGame())
 
-      val view = new GameView(
-        () => null,
-        message => messages :+= message
-      )
+      val (_, output) = withView() { view =>
+        view.attach(controller)
+        controller.execute("status")
+      }
 
-      view.attach(controller)
-      controller.execute("status")
-
-      messages.exists(_.contains("DOMINION")) shouldBe true
+      output should include("DOMINION")
     }
 
     "detach itself from the controller" in {
-      val game = createGame()
-      val controller = new GameController(game, () => "quit")
-      var messages = Vector.empty[String]
+      val controller = new GameController(createGame())
 
-      val view = new GameView(
-        () => null,
-        message => messages :+= message
-      )
+      val (_, output) = withView() { view =>
+        view.attach(controller)
+        view.detach()
+        controller.execute("status")
+      }
 
-      view.attach(controller)
-      view.detach()
-      controller.execute("status")
-
-      messages shouldBe empty
+      output shouldBe ""
     }
 
     "render the current game" in {
-      val (view, messages) = createView()
-      val controller = new GameController(createGame(), () => "quit")
-      view.attach(controller)
+      val controller = new GameController(createGame())
 
-      view.render()
+      val (_, output) = withView() { view =>
+        view.attach(controller)
+        view.render()
+      }
 
-      messages(Vector.empty).exists(_.contains("DOMINION")) shouldBe true
+      output should include("DOMINION")
     }
 
     "render the supply" in {
-      val (view, messages) = createView()
-      val controller = new GameController(createGame(), () => "quit")
-      view.attach(controller)
+      val controller = new GameController(createGame())
 
-      view.renderSupply()
+      val (_, output) = withView() { view =>
+        view.attach(controller)
+        view.renderSupply()
+      }
 
-      messages(Vector.empty).exists(_.contains("VORRAT")) shouldBe true
+      output should include("VORRAT")
     }
 
     "render nothing when no game is attached" in {
-      val (view, messages) = createView()
+      val (_, output) = withView() { view =>
+        view.render()
+        view.renderSupply()
+      }
 
-      view.render()
-      view.renderSupply()
-
-      messages(Vector.empty) shouldBe empty
+      output shouldBe ""
     }
 
     "show help when receiving ShowHelp" in {
-      val (view, messages) = createView()
+      val (_, output) = withView()(_.update(GameControllerEvent.ShowHelp))
 
-      view.update(GameControllerEvent.ShowHelp)
-
-      messages(Vector.empty).mkString should include("undo")
-      messages(Vector.empty).mkString should include("redo")
-      messages(Vector.empty).mkString should include("play")
+      output should include("undo")
+      output should include("redo")
+      output should include("play")
     }
 
     "show the game when receiving ShowGame" in {
-      val (view, messages) = createView()
-      val controller = new GameController(createGame(), () => "quit")
-      view.attach(controller)
+      val controller = new GameController(createGame())
 
-      view.update(GameControllerEvent.ShowGame)
+      val (_, output) = withView() { view =>
+        view.attach(controller)
+        view.update(GameControllerEvent.ShowGame)
+      }
 
-      messages(Vector.empty).exists(_.contains("DOMINION")) shouldBe true
+      output should include("DOMINION")
     }
 
     "show a prompt" in {
-      val (view, messages) = createView()
+      val (_, output) = withView()(
+        _.update(GameControllerEvent.ShowPrompt("Prompt"))
+      )
 
-      view.update(GameControllerEvent.ShowPrompt("Prompt"))
-
-      messages(Vector.empty) shouldBe Vector("Prompt")
+      output shouldBe "Prompt\n"
     }
 
     "show a message" in {
-      val (view, messages) = createView()
+      val (_, output) = withView()(
+        _.update(GameControllerEvent.ShowMessage("Message"))
+      )
 
-      view.update(GameControllerEvent.ShowMessage("Message"))
-
-      messages(Vector.empty) shouldBe Vector("Message")
+      output shouldBe "Message\n"
     }
 
     "render when the game is updated" in {
-      val (view, messages) = createView()
-      val controller = new GameController(createGame(), () => "quit")
-      view.attach(controller)
+      val controller = new GameController(createGame())
 
-      view.update(
-        GameControllerEvent.GameChanged(GameUpdated("test"))
-      )
+      val (_, output) = withView() { view =>
+        view.attach(controller)
+        view.update(
+          GameControllerEvent.GameChanged(GameUpdated("test"))
+        )
+      }
 
-      messages(Vector.empty).exists(_.contains("DOMINION")) shouldBe true
+      output should include("DOMINION")
     }
 
     "not render when the game state is restored" in {
-      val (view, messages) = createView()
-      val controller = new GameController(createGame(), () => "quit")
-      view.attach(controller)
+      val controller = new GameController(createGame())
 
-      view.update(
-        GameControllerEvent.GameChanged(GameStateRestored)
-      )
+      val (_, output) = withView() { view =>
+        view.attach(controller)
+        view.update(
+          GameControllerEvent.GameChanged(GameStateRestored)
+        )
+      }
 
-      messages(Vector.empty) shouldBe empty
+      output shouldBe ""
     }
 
     "ignore other game events" in {
-      val (view, messages) = createView()
-      val controller = new GameController(createGame(), () => "quit")
-      view.attach(controller)
+      val controller = new GameController(createGame())
 
-      view.update(
-        GameControllerEvent.GameChanged(
-          TurnPhaseChanged(controller.game.currentPlayer, TurnPhase.Buy)
+      val (_, output) = withView() { view =>
+        view.attach(controller)
+        view.update(
+          GameControllerEvent.GameChanged(
+            TurnPhaseChanged(controller.game.currentPlayer, TurnPhase.Buy)
+          )
         )
-      )
+      }
 
-      messages(Vector.empty) shouldBe empty
+      output shouldBe ""
     }
 
     "choose the requested cards to discard" in {
@@ -172,171 +162,191 @@ class GameViewSpec extends AnyWordSpec with Matchers {
         BasicCards.silver,
         BasicCards.gold
       )
-      val (view, _) = createView(Iterator("1,3"))
 
-      val selected = view.chooseCardsToDiscard(
-        Player(1),
-        cards,
-        2
-      )
+      val (selected, _) = withView("1,3") { view =>
+        view.chooseCardsToDiscard(Player(1), cards, 2)
+      }
 
       selected shouldBe List(cards(0), cards(2))
     }
 
     "retry invalid discard selections" in {
       val cards = List(BasicCards.copper, BasicCards.silver)
-      val (view, messages) = createView(
-        Iterator("1,1", "1,2")
-      )
 
-      val selected = view.chooseCardsToDiscard(
-        Player(1),
-        cards,
-        2
-      )
+      val (selected, output) = withView("1,1\n1,2") { view =>
+        view.chooseCardsToDiscard(Player(1), cards, 2)
+      }
 
       selected shouldBe cards
-      messages(Vector.empty).exists(_.contains("Ungültige Auswahl")) shouldBe true
+      output should include("Ungültige Auswahl")
     }
 
     "use the default discard selection after input ends" in {
       val cards = List(BasicCards.copper, BasicCards.silver)
-      val (view, _) = createView(Iterator(null))
 
-      val selected = view.chooseCardsToDiscard(
-        Player(1),
-        cards,
-        1
-      )
+      val (selected, _) = withView("") { view =>
+        view.chooseCardsToDiscard(Player(1), cards, 1)
+      }
 
       selected shouldBe List(cards.head)
     }
 
     "return no cards when discard count is zero" in {
-      val (view, messages) = createView()
+      val (selected, output) = withView() { view =>
+        view.chooseCardsToDiscard(
+          Player(1),
+          List(BasicCards.copper),
+          0
+        )
+      }
 
-      view.chooseCardsToDiscard(
-        Player(1),
-        List(BasicCards.copper),
-        0
-      ) shouldBe empty
-
-      messages(Vector.empty) shouldBe empty
+      selected shouldBe empty
+      output shouldBe ""
     }
 
     "allow an empty Cellar selection" in {
-      val (view, _) = createView(Iterator(""))
+      val (selected, _) = withView("\n") { view =>
+        view.chooseCellarDiscards(
+          Player(1),
+          List(BasicCards.copper)
+        )
+      }
 
-      view.chooseCellarDiscards(
-        Player(1),
-        List(BasicCards.copper)
-      ) shouldBe empty
+      selected shouldBe empty
     }
 
     "return selected Cellar discards" in {
       val cards = List(BasicCards.copper, BasicCards.silver)
-      val (view, _) = createView(Iterator("2"))
 
-      view.chooseCellarDiscards(Player(1), cards) shouldBe
-        List(BasicCards.silver)
+      val (selected, _) = withView("2\n") { view =>
+        view.chooseCellarDiscards(Player(1), cards)
+      }
+
+      selected shouldBe List(BasicCards.silver)
     }
 
     "return no Cellar discards after input ends" in {
-      val (view, _) = createView(Iterator(null))
+      val (selected, _) = withView("") { view =>
+        view.chooseCellarDiscards(
+          Player(1),
+          List(BasicCards.copper)
+        )
+      }
 
-      view.chooseCellarDiscards(
-        Player(1),
-        List(BasicCards.copper)
-      ) shouldBe empty
+      selected shouldBe empty
     }
 
     "choose a card to trash" in {
       val cards = List(BasicCards.copper, BasicCards.silver)
-      val (view, _) = createView(Iterator("2"))
 
-      view.chooseCardToTrash(Player(1), cards) shouldBe
-        Some(BasicCards.silver)
+      val (selected, _) = withView("2\n") { view =>
+        view.chooseCardToTrash(Player(1), cards)
+      }
+
+      selected shouldBe Some(BasicCards.silver)
     }
 
     "allow declining to trash a card" in {
-      val (view, _) = createView(Iterator(""))
+      val (selected, _) = withView("\n") { view =>
+        view.chooseCardToTrash(
+          Player(1),
+          List(BasicCards.copper)
+        )
+      }
 
-      view.chooseCardToTrash(
-        Player(1),
-        List(BasicCards.copper)
-      ) shouldBe None
+      selected shouldBe None
     }
 
     "return None when there are no cards to trash" in {
-      val (view, messages) = createView()
+      val (selected, output) = withView() { view =>
+        view.chooseCardToTrash(Player(1), Nil)
+      }
 
-      view.chooseCardToTrash(Player(1), Nil) shouldBe None
-      messages(Vector.empty) shouldBe empty
+      selected shouldBe None
+      output shouldBe ""
     }
 
     "choose a card to gain" in {
       val cards = List(BasicCards.copper, BasicCards.silver)
-      val (view, _) = createView(Iterator("2"))
 
-      view.chooseCardToGain(Player(1), cards, 3) shouldBe
-        Some(BasicCards.silver)
+      val (selected, _) = withView("2\n") { view =>
+        view.chooseCardToGain(Player(1), cards, 3)
+      }
+
+      selected shouldBe Some(BasicCards.silver)
     }
 
     "allow declining to gain a card" in {
-      val (view, _) = createView(Iterator(""))
+      val (selected, _) = withView("\n") { view =>
+        view.chooseCardToGain(
+          Player(1),
+          List(BasicCards.copper),
+          3
+        )
+      }
 
-      view.chooseCardToGain(
-        Player(1),
-        List(BasicCards.copper),
-        3
-      ) shouldBe None
+      selected shouldBe None
     }
 
     "return None when there are no cards to gain" in {
-      val (view, messages) = createView()
+      val (selected, output) = withView() { view =>
+        view.chooseCardToGain(Player(1), Nil, 3)
+      }
 
-      view.chooseCardToGain(Player(1), Nil, 3) shouldBe None
-      messages(Vector.empty) shouldBe empty
+      selected shouldBe None
+      output shouldBe ""
     }
 
     "return None when gaining input ends" in {
-      val (view, _) = createView(Iterator(null))
+      val (selected, _) = withView("") { view =>
+        view.chooseCardToGain(
+          Player(1),
+          List(BasicCards.copper),
+          3
+        )
+      }
 
-      view.chooseCardToGain(
-        Player(1),
-        List(BasicCards.copper),
-        3
-      ) shouldBe None
+      selected shouldBe None
     }
 
     "answer yes to a Moat reveal prompt" in {
-      val (view, _) = createView(Iterator("ja"))
+      val (reveal, _) = withView("ja\n") { view =>
+        view.shouldRevealMoat(Player(2))
+      }
 
-      view.shouldRevealMoat(Player(2)) shouldBe true
+      reveal shouldBe true
     }
 
     "accept English yes answers to a Moat prompt" in {
-      val (view, _) = createView(Iterator("yes"))
+      val (reveal, _) = withView("yes\n") { view =>
+        view.shouldRevealMoat(Player(2))
+      }
 
-      view.shouldRevealMoat(Player(2)) shouldBe true
+      reveal shouldBe true
     }
 
     "accept the short yes answer to a Moat prompt" in {
-      val (view, _) = createView(Iterator("y"))
+      val (reveal, _) = withView("y\n") { view =>
+        view.shouldRevealMoat(Player(2))
+      }
 
-      view.shouldRevealMoat(Player(2)) shouldBe true
+      reveal shouldBe true
     }
 
     "answer no to a Moat reveal prompt" in {
-      val (view, _) = createView(Iterator("n"))
+      val (reveal, _) = withView("n\n") { view =>
+        view.shouldRevealMoat(Player(2))
+      }
 
-      view.shouldRevealMoat(Player(2)) shouldBe false
+      reveal shouldBe false
     }
 
     "answer no when Moat input ends" in {
-      val (view, _) = createView(Iterator(null))
+      val (reveal, _) = withView("") { view =>
+        view.shouldRevealMoat(Player(2))
+      }
 
-      view.shouldRevealMoat(Player(2)) shouldBe false
+      reveal shouldBe false
     }
 
     "render the hand and game resources" in {

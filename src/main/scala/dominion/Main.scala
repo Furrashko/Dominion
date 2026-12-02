@@ -1,7 +1,5 @@
 package dominion
 
-import scala.io.StdIn.readLine
-
 import dominion.controller.{GameController, MainMenuController}
 import dominion.model.Game
 import dominion.view.{GameView, MainMenuView}
@@ -11,22 +9,15 @@ import dominion.view.{GameView, MainMenuView}
   println("Dominion")
 
   val controller = new MainMenuController(
-    readInput = () => readLine(),
-    printMessage = message => println(message),
     startGame = (game: Game) => {
       println("Game successfully initialized.")
       println(s"Players: ${game.players.size}")
       println(s"Game Mode: ${game.gameMode}")
       println(s"PlaySet: ${game.playSet.map(_.displayName).getOrElse("Custom")}")
 
-      val readGameInput = () => readLine()
-      val gameView = new GameView(
-        readInput = readGameInput,
-        printMessage = message => println(message)
-      )
+      val gameView = new GameView
       val gameController = new GameController(
         game = game,
-        readInput = readGameInput,
         decisions = gameView
       )
 
@@ -39,7 +30,7 @@ import dominion.view.{GameView, MainMenuView}
     }
   )
 
-  val view = new MainMenuView(message => println(message))
+  val view = new MainMenuView
   controller.addObserver(view)
   controller.run()
 

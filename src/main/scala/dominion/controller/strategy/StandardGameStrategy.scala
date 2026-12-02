@@ -6,20 +6,14 @@ import dominion.model.Game
 import dominion.view.InitGameView
 
 class StandardGameStrategy(
-                            readInput: () => String,
-                            printMessage: String => Unit,
                             startGame: Game => Unit
                           ) extends MenuStrategy {
 
   override def execute(): Boolean = {
 
-    val initController = new InitGameController(
-      readInput = readInput
-    )
+    val initController = new InitGameController
 
-    val initView = new InitGameView(
-      printMessage = printMessage
-    )
+    val initView = new InitGameView
 
     initController.addObserver(initView)
 

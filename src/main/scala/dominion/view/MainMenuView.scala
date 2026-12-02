@@ -3,9 +3,7 @@ package dominion.view
 import dominion.controller.MainMenuEvent
 import dominion.util.Observer
 
-class MainMenuView(
-                    printMessage: String => Unit
-                  ) extends Observer[MainMenuEvent] {
+class MainMenuView extends Observer[MainMenuEvent] {
 
   override def update(event: MainMenuEvent): Unit = {
     event match {
@@ -18,7 +16,7 @@ class MainMenuView(
   }
 
   private def showMenu(): Unit = {
-    printMessage(
+    println(
       """
         |-- Choose Game-mode: --
         |Type 0 for Cheat Mode.
@@ -30,5 +28,5 @@ class MainMenuView(
   }
 
   private def showMessage(message: String): Unit =
-    printMessage(message)
+    println(message)
 }

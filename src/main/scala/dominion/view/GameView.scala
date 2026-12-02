@@ -5,12 +5,10 @@ import dominion.model.*
 import dominion.model.table.CardPile
 import dominion.util.Observer
 import scala.annotation.tailrec
+import scala.io.StdIn.readLine
 
 /** TUI view: observes controller events and handles interactive card decisions. */
-final class GameView(
-  readInput: () => String,
-  printMessage: String => Unit
-) extends Observer[GameControllerEvent] with DecisionProvider {
+final class GameView extends Observer[GameControllerEvent] with DecisionProvider {
 
   private var observedController: Option[GameController] = None
   private var observedGame: Option[Game] = None
@@ -31,21 +29,21 @@ final class GameView(
   override def update(event: GameControllerEvent): Unit = event match {
     case GameControllerEvent.ShowGame => render()
     case GameControllerEvent.ShowHelp => showHelp()
-    case GameControllerEvent.ShowPrompt(message) => printMessage(message)
-    case GameControllerEvent.ShowMessage(message) => printMessage(message)
+    case GameControllerEvent.ShowPrompt(message) => println(message)
+    case GameControllerEvent.ShowMessage(message) => println(message)
     case GameControllerEvent.GameChanged(_: GameUpdated) => render()
     case GameControllerEvent.GameChanged(GameStateRestored) => ()
     case GameControllerEvent.GameChanged(_) => ()
   }
 
   def render(): Unit =
-    observedGame.foreach(game => printMessage(GameView.render(game)))
+    observedGame.foreach(game => println(GameView.render(game)))
 
   def renderSupply(): Unit =
-    observedGame.foreach(game => printMessage(GameView.renderSupply(game)))
+    observedGame.foreach(game => println(GameView.renderSupply(game)))
 
   private def showHelp(): Unit =
-    printMessage(
+    println(
       """Befehle:
         |  play <index>       Aktionskarte (Action) oder Schatzkarte (Buy) spielen
         |  treasure <index>   Schatzkarte spielen (Buy)
@@ -108,17 +106,17 @@ final class GameView(
   }
 
   override def shouldRevealMoat(defendingPlayer: Player): Boolean = {
-    printMessage(s"Spieler ${defendingPlayer.id}: Moat aufdecken? (j/n)")
-    Option(readInput()).getOrElse("").trim.toLowerCase match {
+    println(s"Spieler ${defendingPlayer.id}: Moat aufdecken? (j/n)")
+    Option(readLine()).getOrElse("").trim.toLowerCase match {
       case "j" | "ja" | "y" | "yes" => true
       case _ => false
     }
   }
 
   private def printCards(prompt: String, cards: List[Card]): Unit = {
-    printMessage(prompt)
+    println(prompt)
     cards.zipWithIndex.foreach { case (card, index) =>
-      printMessage(s"  ${index + 1}. ${card.name} (Kosten ${card.cost})")
+      println(s"  ${index + 1}. ${card.name} (Kosten ${card.cost})")
     }
   }
 
@@ -129,7 +127,7 @@ final class GameView(
   ): Option[List[Int]] = {
     @tailrec
     def loop(): Option[List[Int]] = {
-      val raw = readInput()
+      val raw = readLine()
       if (raw == null) None
       else {
         val value = raw.trim
@@ -146,7 +144,7 @@ final class GameView(
           if (valid) Some(indices)
           else {
             val countHint = requiredCount.fold("beliebig viele")(_.toString)
-            printMessage(
+            println(
               s"Ungültige Auswahl. Gib $countHint unterschiedliche Indizes aus 1 bis ${cards.size} ein."
             )
             loop()
