@@ -1,8 +1,5 @@
 package dominion.controller
 
-import scala.annotation.tailrec
-import scala.io.StdIn.readLine
-
 import dominion.controller.strategy.*
 import dominion.model.Game
 import dominion.util.Observable
@@ -23,35 +20,30 @@ class MainMenuController(
     "exit" -> new ExitStrategy
   )
 
-  def run(): Unit = {
+  def showMenu(): Unit =
+    notifyObservers(MainMenuEvent.ShowMenu)
 
-    @tailrec
-    def loop(): Unit = {
-      notifyObservers(MainMenuEvent.ShowMenu)
+  /** Handles one menu line and returns true while the menu should continue. */
+  def handleInput(input: String): Boolean =
+    strategies.get(input) match {
+      case Some(strategy) =>
+        val result = strategy.execute()
+        result.message.foreach(message =>
+          notifyObservers(MainMenuEvent.ShowMessage(message)))
+        result.continue
 
-      Option(readLine()) match {
-        case None =>
-          notifyObservers(
-            MainMenuEvent.ShowMessage("Exiting Dominion...")
-          )
+      case None =>
+        val message =
+          if (input.isEmpty) "Empty Input"
+          else "Invalid/Unknown input"
 
-        case Some(input) =>
-          strategies.get(input) match {
-            case Some(strategy) =>
-              if (strategy.execute())
-                loop()
-
-            case None =>
-              val message =
-                if (input.isEmpty) "Empty Input"
-                else "Invalid/Unknown input"
-
-              notifyObservers(MainMenuEvent.ShowMessage(message))
-              loop()
-          }
-      }
+        notifyObservers(MainMenuEvent.ShowMessage(message))
+        true
     }
 
-    loop()
+  /** Handles console EOF and stops the menu. */
+  def handleEndOfInput(): Boolean = {
+    notifyObservers(MainMenuEvent.ShowMessage("Exiting Dominion..."))
+    false
   }
 }

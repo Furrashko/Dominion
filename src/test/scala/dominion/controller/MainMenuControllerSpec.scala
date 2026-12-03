@@ -3,6 +3,7 @@ package dominion.controller
 
 import dominion.model.*
 import dominion.util.{CollectingObserver, PlaySet, TestConsole}
+import dominion.view.{MainMenuView, TuiMainMenuInput}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -17,15 +18,16 @@ class MainMenuControllerSpec extends AnyWordSpec with Matchers {
     val observer = new CollectingObserver[MainMenuEvent]
     val controller = new MainMenuController(startGame)
     controller.addObserver(observer)
+    controller.addObserver(new MainMenuView)
 
     val (_, output) = TestConsole.capture {
-      TestConsole.withInput(input)(controller.run())
+      TestConsole.withInput(input)(new TuiMainMenuInput(controller).run())
     }
 
     (output, observer)
   }
 
-  "MainMenuController.run" should {
+  "TuiMainMenuInput" should {
 
     "display the menu before reading input" in {
       val (_, observer) = runController("exit\n")

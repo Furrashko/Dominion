@@ -2,7 +2,7 @@ package dominion
 
 import dominion.controller.{GameController, MainMenuController}
 import dominion.model.Game
-import dominion.view.{GameView, MainMenuView, TuiGameInput}
+import dominion.view.{GameView, MainMenuView, TuiGameInput, TuiMainMenuInput}
 
 // $COVERAGE-OFF$
 @main def main(): Unit = {
@@ -32,7 +32,7 @@ import dominion.view.{GameView, MainMenuView, TuiGameInput}
 
   val view = new MainMenuView
   controller.addObserver(view)
-  controller.run()
+  new TuiMainMenuInput(controller).run()
 
   println("Game Terminated")
 }
