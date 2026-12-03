@@ -20,9 +20,9 @@ class PlayerSpec extends AnyWordSpec with Matchers {
     "allow custom initial values" in {
       val player = new Player(
         2,
-        perRoundActions = 3,
-        perRoundMoney = 5,
-        perRoundBuys = 2
+        initialActions = 3,
+        initialMoney = 5,
+        initialBuys = 2
       )
 
       player.perRoundActions shouldBe 3
@@ -195,7 +195,7 @@ class PlayerSpec extends AnyWordSpec with Matchers {
     }
 
     "reject using an action when none are available" in {
-      val player = new Player(1, perRoundActions = 0)
+      val player = new Player(1, initialActions = 0)
 
       an[IllegalArgumentException] should be thrownBy {
         player.useAction()
@@ -219,7 +219,7 @@ class PlayerSpec extends AnyWordSpec with Matchers {
     }
 
     "reject using a buy when none are available" in {
-      val player = new Player(1, perRoundBuys = 0)
+      val player = new Player(1, initialBuys = 0)
 
       an[IllegalArgumentException] should be thrownBy {
         player.useBuy()

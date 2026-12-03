@@ -1,25 +1,25 @@
-
 package dominion.model
 
+import java.util.concurrent.atomic.AtomicReference
 import scala.util.Random
 
 class Deck(initialCards: List[Card] = Nil) {
 
-  private var cards: List[Card] = initialCards
+  private val cards = new AtomicReference[List[Card]](initialCards)
 
   def isEmpty: Boolean =
-    cards.isEmpty
+    cards.get().isEmpty
 
   def size: Int =
-    cards.size
+    cards.get().size
 
   def peek: Option[Card] =
-    cards.headOption
+    cards.get().headOption
 
   def draw(): Option[Card] =
-    cards match {
+    cards.get() match {
       case head :: tail =>
-        cards = tail
+        cards.set(tail)
         Some(head)
 
       case Nil =>
@@ -27,25 +27,25 @@ class Deck(initialCards: List[Card] = Nil) {
     }
 
   def addToTop(card: Card): Unit =
-    cards = card :: cards
+    cards.updateAndGet(current => card :: current)
 
   def addToBottom(card: Card): Unit =
-    cards = cards :+ card
+    cards.updateAndGet(current => current :+ card)
 
   def addAllToTop(newCards: List[Card]): Unit =
-    cards = newCards ::: cards
+    cards.updateAndGet(current => newCards ::: current)
 
   def shuffle(): Unit =
-    cards = Random.shuffle(cards)
+    cards.updateAndGet(current => Random.shuffle(current))
 
   def clear(): Unit =
-    cards = Nil
+    cards.set(Nil)
 
   private[model] def cardsSnapshot: List[Card] =
-    cards
+    cards.get()
 
   private[model] def restore(
                               snapshot: List[Card]
                             ): Unit =
-    cards = snapshot
+    cards.set(snapshot)
 }
