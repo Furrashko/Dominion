@@ -190,36 +190,39 @@ class Game(
   }
 
   def advancePhase(): Unit = execute("advance-phase") {
-    phase.get() match {
-      case TurnPhase.Action =>
-        phase.set(TurnPhase.Buy)
-        emit(TurnPhaseChanged(currentPlayer, phase.get()))
+    phase.get().advance(this)
+  }
 
-      case TurnPhase.Buy =>
-        phase.set(TurnPhase.Cleanup)
-        emit(TurnPhaseChanged(currentPlayer, phase.get()))
+  private[model] def enterBuyPhase(): Unit = {
+    phase.set(TurnPhase.Buy)
+    emit(TurnPhaseChanged(currentPlayer, phase.get()))
+  }
 
-      case TurnPhase.Cleanup =>
-        currentPlayer.discardHand()
-        currentPlayer.discardPlayedCards()
+  private[model] def enterCleanupPhase(): Unit = {
+    phase.set(TurnPhase.Cleanup)
+    emit(TurnPhaseChanged(currentPlayer, phase.get()))
+  }
 
-        currentPlayerIndex.set((currentPlayerIndex.get() + 1) % players.size)
-        phase.set(TurnPhase.Action)
-        currentPlayer.resetTurnResources()
+  private[model] def startNextTurn(): Unit = {
+    currentPlayer.discardHand()
+    currentPlayer.discardPlayedCards()
 
-        val drawn =
-          if (playersWithStartedTurn.get().contains(currentPlayerIndex.get())) {
-            currentPlayer.drawCardsToHand(5)
-          } else {
-            playersWithStartedTurn.updateAndGet(_ + currentPlayerIndex.get())
-            Nil
-          }
+    currentPlayerIndex.set((currentPlayerIndex.get() + 1) % players.size)
+    phase.set(TurnPhase.Action)
+    currentPlayer.resetTurnResources()
 
-        if (drawn.nonEmpty) emit(CardDrawn(currentPlayer, drawn))
-        emit(CurrentPlayerChanged(currentPlayer))
-        emit(TurnPhaseChanged(currentPlayer, phase.get()))
-        emit(ResourcesChanged(currentPlayer))
-    }
+    val drawn =
+      if (playersWithStartedTurn.get().contains(currentPlayerIndex.get())) {
+        currentPlayer.drawCardsToHand(5)
+      } else {
+        playersWithStartedTurn.updateAndGet(_ + currentPlayerIndex.get())
+        Nil
+      }
+
+    if (drawn.nonEmpty) emit(CardDrawn(currentPlayer, drawn))
+    emit(CurrentPlayerChanged(currentPlayer))
+    emit(TurnPhaseChanged(currentPlayer, phase.get()))
+    emit(ResourcesChanged(currentPlayer))
   }
 
   /**
