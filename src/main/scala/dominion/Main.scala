@@ -1,17 +1,18 @@
 package dominion
 
 import dominion.controller.MainMenuController
-import dominion.view.{MainMenuView, TuiMainMenuInput}
+import dominion.view.{MainMenuView, ScalaFxGameGui, TuiMainMenuInput}
 
 // $COVERAGE-OFF$
 @main def main(): Unit = {
   println("Dominion")
 
-  val controller = new MainMenuController(new GameSession)
+  val controller = new MainMenuController(new GameSession(new ScalaFxGameGui))
   val _ = new MainMenuView(controller)
 
   new TuiMainMenuInput(controller).run()
 
+  ScalaFxGameGui.shutdown()
   println("Game Terminated")
 }
 // $COVERAGE-ON$

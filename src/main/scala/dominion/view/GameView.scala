@@ -33,20 +33,7 @@ final class GameView(controller: GameController)
     println(GameView.renderSupply(controller.game))
 
   private def showHelp(): Unit =
-    println(
-      """Befehle:
-        |  play <index>       Aktionskarte (Action) oder Schatzkarte (Buy) spielen
-        |  treasure <index>   Schatzkarte spielen (Buy)
-        |  buy <Kartenname>   Karte aus dem Vorrat kaufen
-        |  phase              Zur nächsten Phase wechseln
-        |  undo               Letzten Spielzug rückgängig machen
-        |  redo               Rückgängig gemachten Spielzug wiederholen
-        |  status             Spielzustand anzeigen
-        |  help               Diese Hilfe anzeigen
-        |  quit               Spiel verlassen
-        |
-        |Handkarten sind mit 1-basierten Indizes nummeriert.""".stripMargin
-    )
+    println(GameView.helpText)
 
   override def chooseCardsToDiscard(
     player: Player,
@@ -146,6 +133,20 @@ final class GameView(controller: GameController)
 }
 
 object GameView {
+  val helpText: String =
+    """Befehle:
+      |  play <index>       Aktionskarte (Action) oder Schatzkarte (Buy) spielen
+      |  treasure <index>   Schatzkarte spielen (Buy)
+      |  buy <Kartenname>   Karte aus dem Vorrat kaufen
+      |  phase              Zur nächsten Phase wechseln
+      |  undo               Letzten Spielzug rückgängig machen
+      |  redo               Rückgängig gemachten Spielzug wiederholen
+      |  status             Spielzustand anzeigen
+      |  help               Diese Hilfe anzeigen
+      |  quit               Spiel verlassen
+      |
+      |Handkarten sind mit 1-basierten Indizes nummeriert.""".stripMargin
+
   def render(game: Game): String = {
     val player = game.currentPlayer
     val hand = player.handCards.zipWithIndex.map { case (card, index) =>

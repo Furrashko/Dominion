@@ -2,10 +2,10 @@ package dominion
 
 import dominion.controller.{GameController, GameLauncher}
 import dominion.model.Game
-import dominion.view.{GameView, TuiGameInput}
+import dominion.view.{GameGui, GameView, TuiGameInput}
 
-/** Owns a TUI game session and wires its view to the controller. */
-final class GameSession extends GameLauncher:
+/** Owns a game session and wires its TUI and GUI views to the controller. */
+final class GameSession(gui: GameGui) extends GameLauncher:
 
   override def launch(game: Game): Unit = {
     println("Game successfully initialized.")
@@ -15,10 +15,11 @@ final class GameSession extends GameLauncher:
 
     val controller = new GameController(game)
     val view = new GameView(controller)
-    controller.setDecisionProvider(view)
+    gui.open(controller, view)
 
     try new TuiGameInput(controller).run()
     finally {
+      gui.close()
       view.detach()
       controller.close()
     }
