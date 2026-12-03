@@ -18,19 +18,24 @@ class GameViewSpec extends AnyWordSpec with Matchers {
     )
 
   private def withView[A](input: String = "")(body: GameView => A): (A, String) =
+    withControllerView(new GameController(createGame()), input)(body)
+
+  private def withControllerView[A](
+    controller: GameController,
+    input: String = ""
+  )(body: GameView => A): (A, String) =
     TestConsole.capture {
       TestConsole.withInput(input) {
-        body(new GameView)
+        body(new GameView(controller))
       }
     }
 
   "GameView" should {
 
-    "attach itself to a controller" in {
+    "register itself with a controller" in {
       val controller = new GameController(createGame())
 
-      val (_, output) = withView() { view =>
-        view.attach(controller)
+      val (_, output) = withControllerView(controller) { _ =>
         controller.execute("status")
       }
 
@@ -40,8 +45,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
     "detach itself from the controller" in {
       val controller = new GameController(createGame())
 
-      val (_, output) = withView() { view =>
-        view.attach(controller)
+      val (_, output) = withControllerView(controller) { view =>
         view.detach()
         controller.execute("status")
       }
@@ -52,10 +56,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
     "render the current game" in {
       val controller = new GameController(createGame())
 
-      val (_, output) = withView() { view =>
-        view.attach(controller)
-        view.render()
-      }
+      val (_, output) = withControllerView(controller)(_.render())
 
       output should include("DOMINION")
     }
@@ -63,21 +64,9 @@ class GameViewSpec extends AnyWordSpec with Matchers {
     "render the supply" in {
       val controller = new GameController(createGame())
 
-      val (_, output) = withView() { view =>
-        view.attach(controller)
-        view.renderSupply()
-      }
+      val (_, output) = withControllerView(controller)(_.renderSupply())
 
       output should include("VORRAT")
-    }
-
-    "render nothing when no game is attached" in {
-      val (_, output) = withView() { view =>
-        view.render()
-        view.renderSupply()
-      }
-
-      output shouldBe ""
     }
 
     "show help when receiving ShowHelp" in {
@@ -91,8 +80,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
     "show the game when receiving ShowGame" in {
       val controller = new GameController(createGame())
 
-      val (_, output) = withView() { view =>
-        view.attach(controller)
+      val (_, output) = withControllerView(controller) { view =>
         view.update(GameControllerEvent.ShowGame)
       }
 
@@ -118,8 +106,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
     "render when the game is updated" in {
       val controller = new GameController(createGame())
 
-      val (_, output) = withView() { view =>
-        view.attach(controller)
+      val (_, output) = withControllerView(controller) { view =>
         view.update(
           GameControllerEvent.GameChanged(GameUpdated("test"))
         )
@@ -131,8 +118,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
     "not render when the game state is restored" in {
       val controller = new GameController(createGame())
 
-      val (_, output) = withView() { view =>
-        view.attach(controller)
+      val (_, output) = withControllerView(controller) { view =>
         view.update(
           GameControllerEvent.GameChanged(GameStateRestored)
         )
@@ -144,8 +130,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
     "ignore other game events" in {
       val controller = new GameController(createGame())
 
-      val (_, output) = withView() { view =>
-        view.attach(controller)
+      val (_, output) = withControllerView(controller) { view =>
         view.update(
           GameControllerEvent.GameChanged(
             TurnPhaseChanged(controller.game.currentPlayer, TurnPhase.Buy)

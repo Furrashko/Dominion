@@ -2,6 +2,7 @@ package dominion.controller
 
 import dominion.model.*
 import dominion.util.{Observable, Observer}
+import java.util.concurrent.atomic.AtomicReference
 import scala.util.{Failure, Success, Try}
 
 /** Events consumed by GameView. The controller never performs presentation. */
@@ -23,6 +24,13 @@ final class GameController(
   decisions: DecisionProvider = DecisionProvider.default
 ) extends Observable[GameControllerEvent] {
 
+  private val decisionProvider =
+    new AtomicReference[DecisionProvider](decisions)
+
+  /** Lets a self-registering view install its interactive decision handler. */
+  def setDecisionProvider(provider: DecisionProvider): Unit =
+    decisionProvider.set(provider)
+
   private val gameObserver: Observer[GameEvent] = new Observer[GameEvent] {
     override def update(event: GameEvent): Unit =
       notifyObservers(GameControllerEvent.GameChanged(event))
@@ -38,7 +46,8 @@ final class GameController(
 
   def playHandCard(index: Int): Unit =
     (game.currentPhase, handCard(index)) match {
-      case (TurnPhase.Action, card: ActionCard) => game.playAction(card, decisions)
+      case (TurnPhase.Action, card: ActionCard) =>
+        game.playAction(card, decisionProvider.get())
       case (TurnPhase.Buy, card: TreasureCard) => game.playTreasure(card)
       case (TurnPhase.Action, _: TreasureCard) =>
         throw new IllegalArgumentException("Treasure cards can only be played during Buy")
@@ -55,7 +64,7 @@ final class GameController(
     require(game.currentPhase == TurnPhase.Action,
       "Action cards can only be played during Action")
     require(card.isInstanceOf[ActionCard], "Selected card is not an ActionCard")
-    game.playAction(card.asInstanceOf[ActionCard], decisions)
+    game.playAction(card.asInstanceOf[ActionCard], decisionProvider.get())
   }
 
   def playTreasure(index: Int): Unit = {

@@ -1,7 +1,7 @@
 
 package dominion.view
 
-import dominion.controller.InitGameEvent
+import dominion.controller.{InitGameController, InitGameEvent}
 import dominion.model.playset.PlaySetCatalog
 import dominion.util.{PlaySet, TestConsole}
 import org.scalatest.matchers.should.Matchers
@@ -10,7 +10,7 @@ import org.scalatest.wordspec.AnyWordSpec
 class InitGameViewSpec extends AnyWordSpec with Matchers {
 
   private def outputFor(event: InitGameEvent): Vector[String] = {
-    val view = new InitGameView
+    val view = new InitGameView(new InitGameController)
     val (_, output) = TestConsole.capture(view.update(event))
     output.linesIterator.filter(_.nonEmpty).toVector
   }

@@ -1,9 +1,11 @@
 package dominion.view
 
-import dominion.controller.MainMenuEvent
+import dominion.controller.{MainMenuController, MainMenuEvent}
 import dominion.util.Observer
 
-class MainMenuView extends Observer[MainMenuEvent] {
+class MainMenuView(controller: MainMenuController) extends Observer[MainMenuEvent] {
+
+  controller.addObserver(this)
 
   override def update(event: MainMenuEvent): Unit = {
     event match {

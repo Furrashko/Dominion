@@ -1,15 +1,18 @@
 
 package dominion.view
 
-import dominion.controller.MainMenuEvent
+import dominion.controller.{GameLauncher, MainMenuController, MainMenuEvent}
 import dominion.util.TestConsole
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class MainMenuViewSpec extends AnyWordSpec with Matchers {
 
+  private def createView(): MainMenuView =
+    new MainMenuView(new MainMenuController(GameLauncher.noop))
+
   private def update(event: MainMenuEvent): String = {
-    val view = new MainMenuView
+    val view = createView()
     val (_, output) = TestConsole.capture(view.update(event))
     output
   }
@@ -37,7 +40,7 @@ class MainMenuViewSpec extends AnyWordSpec with Matchers {
     }
 
     "handle multiple events in the correct order" in {
-      val view = new MainMenuView
+      val view = createView()
       val (_, output) = TestConsole.capture {
         view.update(MainMenuEvent.ShowMenu)
         view.update(MainMenuEvent.ShowMessage("Test"))

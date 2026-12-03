@@ -1,10 +1,13 @@
 package dominion.view
 
-import dominion.controller.InitGameEvent
+import dominion.controller.{InitGameController, InitGameEvent}
 import dominion.model.playset.PlaySetCatalog
 import dominion.util.Observer
 
-class InitGameView extends Observer[InitGameEvent] {
+class InitGameView(controller: InitGameController) extends Observer[InitGameEvent] {
+
+  controller.addObserver(this)
+
   override def update(event: InitGameEvent): Unit = event match {
     case InitGameEvent.ShowPlayerCountPrompt =>
       println("Number of Players:")

@@ -13,12 +13,12 @@ class MainMenuControllerSpec extends AnyWordSpec with Matchers {
 
   private def runController(
                              input: String,
-                             startGame: Game => Unit = _ => ()
+                             launcher: GameLauncher = GameLauncher.noop
                            ): (String, TestObserver) = {
     val observer = new CollectingObserver[MainMenuEvent]
-    val controller = new MainMenuController(startGame)
+    val controller = new MainMenuController(launcher)
     controller.addObserver(observer)
-    controller.addObserver(new MainMenuView)
+    val _ = new MainMenuView(controller)
 
     val (_, output) = TestConsole.capture {
       TestConsole.withInput(input)(new TuiMainMenuInput(controller).run())
@@ -26,6 +26,14 @@ class MainMenuControllerSpec extends AnyWordSpec with Matchers {
 
     (output, observer)
   }
+
+  private def collectingLauncher(
+                                  games: java.util.concurrent.atomic.AtomicReference[Vector[Game]]
+                                ): GameLauncher =
+    new GameLauncher {
+      override def launch(game: Game): Unit =
+        games.updateAndGet(existing => existing :+ game)
+    }
 
   "TuiMainMenuInput" should {
 
@@ -83,12 +91,11 @@ class MainMenuControllerSpec extends AnyWordSpec with Matchers {
       )
     }
 
-    "start a standard game and pass it to the callback" in {
+    "start a standard game and pass it to the launcher" in {
       val startedGames =
         new java.util.concurrent.atomic.AtomicReference(Vector.empty[Game])
 
-      runController("1\n4\n0\nexit\n",
-        game => startedGames.updateAndGet(games => games :+ game))
+      runController("1\n4\n0\nexit\n", collectingLauncher(startedGames))
 
       val games = startedGames.get()
       games should have size 1
@@ -101,7 +108,7 @@ class MainMenuControllerSpec extends AnyWordSpec with Matchers {
       val startedGames =
         new java.util.concurrent.atomic.AtomicReference(Vector.empty[Game])
 
-      runController("1\n", game => startedGames.updateAndGet(games => games :+ game))
+      runController("1\n", collectingLauncher(startedGames))
 
       startedGames.get() shouldBe empty
     }
@@ -110,7 +117,7 @@ class MainMenuControllerSpec extends AnyWordSpec with Matchers {
       val startedGames =
         new java.util.concurrent.atomic.AtomicReference(Vector.empty[Game])
 
-      runController("1\n2\n", game => startedGames.updateAndGet(games => games :+ game))
+      runController("1\n2\n", collectingLauncher(startedGames))
 
       startedGames.get() shouldBe empty
     }
