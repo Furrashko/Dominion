@@ -3,6 +3,12 @@
 Ziel: **TUI und GUI hängen beide am gleichen Controller**.  
 Der Controller besitzt keine `readLine()`-Schleife mehr. Input kommt von außen, Output läuft über Observer-Events.
 
+> **Stand:** Input-Schleifen liegen in `TuiMainMenuInput`, `TuiInitGameInput` und
+> `TuiGameInput`. Views registrieren sich selbst. `GameGuiView`/`ScalaFxGameGui`
+> laufen parallel zur TUI. `TurnPhase` ist als State-Pattern umgesetzt.
+> `GuiAwareDecisionProvider` nutzt für GUI-Kommandos `DecisionProvider.default`
+> und für die TUI weiterhin `GameView`.
+
 ---
 
 ## 1. Ist-Zustand (was bereits gut ist)
@@ -151,12 +157,12 @@ object GameViewModel:
 
 1. ScalaFX-Dependency + `fork := true` ✅ erledigt
 2. `GuiSmoke.scala` als Fenster-Smoke-Test ✅ erledigt
-3. Input-Schleifen aus den Controllern in TUI-Input-Klassen rausziehen
-4. Strategien von `println` auf Events umstellen
-5. Views registrieren sich selbst im Controller
-6. `GameGuiView` als Observer + Buttons
-7. TUI-Input-Thread + JavaFX parallel starten
-8. `DecisionProvider.default` für GUI als MVP
-9. Tests + Coverage
+3. Input-Schleifen aus den Controllern in TUI-Input-Klassen rausziehen ✅ erledigt
+4. Strategien von `println` auf Events umstellen ✅ erledigt
+5. Views registrieren sich selbst im Controller ✅ erledigt
+6. `GameGuiView` als Observer + Buttons ✅ erledigt
+7. TUI-Input + JavaFX parallel starten ✅ erledigt
+8. `DecisionProvider.default` für GUI als MVP ✅ erledigt
+9. Tests + Coverage ✅ erledigt
 
 Keine bestehende Datei wurde für diese Skizze verändert.
