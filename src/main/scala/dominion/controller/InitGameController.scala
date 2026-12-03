@@ -1,8 +1,5 @@
 package dominion.controller
 
-import scala.annotation.tailrec
-import scala.io.StdIn.readLine
-
 import dominion.model.*
 import dominion.model.playset.PlaySetCatalog
 import dominion.util.{Observable, PlaySet}
@@ -24,55 +21,40 @@ object InitGameController {
 
 class InitGameController extends Observable[InitGameEvent] {
 
-  private def readNumberInput(min: Int, max: Int): Option[Int] = {
-    @tailrec
-    def loop(): Option[Int] =
-      Option(readLine()) match {
-        case None => None
-        case Some(input) =>
-          InitGameController.parseNumberInput(input, min, max) match {
-            case some @ Some(_) => some
-            case None =>
-              notifyObservers(InitGameEvent.InvalidInput(min, max))
-              loop()
-          }
-      }
-    loop()
-  }
+  def requestPlayerCount(): Unit =
+    notifyObservers(InitGameEvent.ShowPlayerCountPrompt)
 
-  private def readAvailablePlaySet(): Option[PlaySet] = {
+  /** Accepts one player-count line and returns the parsed count when valid. */
+  def submitPlayerCount(input: String): Option[Int] =
+    InitGameController.parseNumberInput(input, 2, 8) match {
+      case some @ Some(count) =>
+        notifyObservers(InitGameEvent.PlayerCountSelected(count))
+        notifyObservers(InitGameEvent.ShowPlaySetSelection)
+        notifyObservers(InitGameEvent.ShowPlaySets)
+        some
+
+      case None =>
+        notifyObservers(InitGameEvent.InvalidInput(2, 8))
+        None
+    }
+
+  /** Accepts one PlaySet line and creates the game when the selection is valid. */
+  def submitPlaySet(input: String, playerCount: Int): Option[Game] = {
     val available = PlaySetCatalog.availablePlaySets
     val validIds = available.map(_.id)
 
-    @tailrec
-    def loop(): Option[PlaySet] =
-      Option(readLine()) match {
-        case None => None
-        case Some(input) =>
-          input.toIntOption.flatMap(id => available.find(_.id == id)) match {
-            case some @ Some(_) => some
-            case None =>
-              notifyObservers(InitGameEvent.InvalidPlaySetInput(validIds))
-              loop()
-          }
-      }
-    loop()
+    input.toIntOption.flatMap(id => available.find(_.id == id)) match {
+      case some @ Some(playSet) =>
+        notifyObservers(InitGameEvent.PlaySetSelected(playSet))
+        some.map(selected =>
+          createGame(playerCount, GameMode.StandardDeck, Some(selected)))
+
+      case None =>
+        notifyObservers(InitGameEvent.InvalidPlaySetInput(validIds))
+        None
+    }
   }
 
   def createGame(playerCount: Int, gameMode: GameMode, playSet: Option[PlaySet]): Game =
     GameFactory.create(playerCount, gameMode, playSet)
-
-  def run(): Option[Game] = {
-    notifyObservers(InitGameEvent.ShowPlayerCountPrompt)
-    readNumberInput(2, 8).flatMap { count =>
-      notifyObservers(InitGameEvent.PlayerCountSelected(count))
-      notifyObservers(InitGameEvent.ShowPlaySetSelection)
-      notifyObservers(InitGameEvent.ShowPlaySets)
-
-      readAvailablePlaySet().map { playSet =>
-        notifyObservers(InitGameEvent.PlaySetSelected(playSet))
-        createGame(count, GameMode.StandardDeck, Some(playSet))
-      }
-    }
-  }
 }

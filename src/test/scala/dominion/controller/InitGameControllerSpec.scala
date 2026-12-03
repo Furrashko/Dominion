@@ -4,6 +4,7 @@ package dominion.controller
 import dominion.model.*
 import dominion.model.playset.PlaySetCatalog
 import dominion.util.{CollectingObserver, PlaySet, TestConsole}
+import dominion.view.TuiInitGameInput
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -16,7 +17,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     val observer = new CollectingObserver[InitGameEvent]
     instance.addObserver(observer)
 
-    val result = TestConsole.withInput(input)(instance.run())
+    val result = TestConsole.withInput(input)(new TuiInitGameInput(instance).run())
     (result, observer)
   }
 
@@ -148,7 +149,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
   }
 
-  "InitGameController.run" should {
+  "TuiInitGameInput" should {
 
     "create a game with valid player count and playset input" in {
       val (result, observer) = runController("4\n0\n")

@@ -2,7 +2,7 @@ package dominion.controller.strategy
 
 import dominion.controller.InitGameController
 import dominion.model.Game
-import dominion.view.InitGameView
+import dominion.view.{InitGameView, TuiInitGameInput}
 
 class StandardGameStrategy(
                             startGame: Game => Unit
@@ -13,7 +13,7 @@ class StandardGameStrategy(
     val initView = new InitGameView
 
     initController.addObserver(initView)
-    initController.run().foreach(startGame)
+    new TuiInitGameInput(initController).run().foreach(startGame)
 
     MenuResult(continue = true)
   }
