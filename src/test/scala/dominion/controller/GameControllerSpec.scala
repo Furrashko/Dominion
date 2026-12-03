@@ -2,7 +2,7 @@
 package dominion.controller
 
 import dominion.model.*
-import dominion.util.{Observer, PlaySet, TestConsole}
+import dominion.util.{Observer, PlaySet}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -419,31 +419,6 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       val (controller, _) = createController()
 
       controller.execute("exit") shouldBe false
-    }
-
-    "run and publish the initial view events" in {
-      val game = createGame()
-      val (controller, observer) = createController(game)
-
-      TestConsole.withInput("quit\n")(controller.run())
-
-      observer.events.head shouldBe GameControllerEvent.ShowHelp
-      observer.events(1) shouldBe GameControllerEvent.ShowGame
-      observer.events.exists {
-        case GameControllerEvent.ShowPrompt(_) => true
-        case _ => false
-      } shouldBe true
-    }
-
-    "stop the input loop when input reaches EOF" in {
-      val (controller, observer) = createController()
-
-      TestConsole.withInput("")(controller.run())
-
-      observer.events.count {
-        case GameControllerEvent.ShowPrompt(_) => true
-        case _ => false
-      } shouldBe 1
     }
 
     "detach its game observer when closed" in {

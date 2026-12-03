@@ -2,7 +2,7 @@ package dominion
 
 import dominion.controller.{GameController, MainMenuController}
 import dominion.model.Game
-import dominion.view.{GameView, MainMenuView}
+import dominion.view.{GameView, MainMenuView, TuiGameInput}
 
 // $COVERAGE-OFF$
 @main def main(): Unit = {
@@ -22,7 +22,7 @@ import dominion.view.{GameView, MainMenuView}
       )
 
       gameView.attach(gameController)
-      try gameController.run()
+      try new TuiGameInput(gameController).run()
       finally {
         gameView.detach()
         gameController.close()

@@ -9,6 +9,10 @@ libraryDependencies += "org.scalafx" %% "scalafx" % "27.0.0-R39"
 // Avoids JavaFX double-initialization issues when running via sbt
 fork := true
 
+// Keep the TUI playable with forked runs and avoid the main-class prompt
+Compile / run / mainClass := Some("dominion.main")
+Compile / run / connectInput := true
+
 lazy val root = (project in file("."))
   .settings(
     name := "Dominion"

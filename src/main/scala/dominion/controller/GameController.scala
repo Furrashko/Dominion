@@ -2,7 +2,6 @@ package dominion.controller
 
 import dominion.model.*
 import dominion.util.{Observable, Observer}
-import scala.io.StdIn.readLine
 import scala.util.{Failure, Success, Try}
 
 /** Events consumed by GameView. The controller never performs presentation. */
@@ -128,20 +127,16 @@ final class GameController(
     }
   }
 
-  def run(): Unit = {
+  /** Emits the initial view state once a view is attached. */
+  def showInitialState(): Unit = {
     notifyObservers(GameControllerEvent.ShowHelp)
     notifyObservers(GameControllerEvent.ShowGame)
-
-    var running = true
-    while (running) {
-      notifyObservers(GameControllerEvent.ShowPrompt(
-        s"${game.currentPlayer.id}/${game.currentPhase} >"))
-      Option(readLine()) match {
-        case Some(line) => running = execute(line)
-        case None => running = false
-      }
-    }
   }
+
+  /** Emits the current prompt. Input handling lives in the view layer. */
+  def showPrompt(): Unit =
+    notifyObservers(GameControllerEvent.ShowPrompt(
+      s"${game.currentPlayer.id}/${game.currentPhase} >"))
 
   def close(): Unit = game.removeObserver(gameObserver)
 
