@@ -186,11 +186,11 @@ class GameSpec extends AnyWordSpec with Matchers {
 
     "publish a phase change event" in {
       val game = createGame()
-      var events = Vector.empty[GameEvent]
+      val events = scala.collection.mutable.ListBuffer.empty[GameEvent]
 
       game.addObserver(new dominion.util.Observer[GameEvent] {
         override def update(event: GameEvent): Unit =
-          events :+= event
+          events += event
       })
 
       game.advancePhase()
@@ -202,11 +202,11 @@ class GameSpec extends AnyWordSpec with Matchers {
 
     "publish a player change event" in {
       val game = createGame()
-      var events = Vector.empty[GameEvent]
+      val events = scala.collection.mutable.ListBuffer.empty[GameEvent]
 
       game.addObserver(new dominion.util.Observer[GameEvent] {
         override def update(event: GameEvent): Unit =
-          events :+= event
+          events += event
       })
 
       game.advancePhase()
@@ -220,11 +220,11 @@ class GameSpec extends AnyWordSpec with Matchers {
 
     "publish GameUpdated after a successful operation" in {
       val game = createGame()
-      var events = Vector.empty[GameEvent]
+      val events = scala.collection.mutable.ListBuffer.empty[GameEvent]
 
       game.addObserver(new dominion.util.Observer[GameEvent] {
         override def update(event: GameEvent): Unit =
-          events :+= event
+          events += event
       })
 
       game.advancePhase()
@@ -250,11 +250,11 @@ class GameSpec extends AnyWordSpec with Matchers {
       val card = new ActionCard("Test", 0) {}
       game.currentPlayer.addCardToHand(card)
 
-      var events = Vector.empty[GameEvent]
+      val events = scala.collection.mutable.ListBuffer.empty[GameEvent]
 
       game.addObserver(new dominion.util.Observer[GameEvent] {
         override def update(event: GameEvent): Unit =
-          events :+= event
+          events += event
       })
 
       game.playAction(card)
@@ -316,11 +316,11 @@ class GameSpec extends AnyWordSpec with Matchers {
 
       game.currentPlayer.addCardToHand(action)
 
-      var events = Vector.empty[GameEvent]
+      val events = scala.collection.mutable.ListBuffer.empty[GameEvent]
 
       game.addObserver(new dominion.util.Observer[GameEvent] {
         override def update(event: GameEvent): Unit =
-          events :+= event
+          events += event
       })
 
       intercept[IllegalStateException] {
@@ -422,11 +422,11 @@ class GameSpec extends AnyWordSpec with Matchers {
       game.advancePhase()
       game.currentPlayer.addMoney(3)
 
-      var events = Vector.empty[GameEvent]
+      val events = scala.collection.mutable.ListBuffer.empty[GameEvent]
 
       game.addObserver(new dominion.util.Observer[GameEvent] {
         override def update(event: GameEvent): Unit =
-          events :+= event
+          events += event
       })
 
       game.buyCard("Silver")
@@ -519,11 +519,11 @@ class GameSpec extends AnyWordSpec with Matchers {
       val game = createGame()
       game.advancePhase()
 
-      var events = Vector.empty[GameEvent]
+      val events = scala.collection.mutable.ListBuffer.empty[GameEvent]
 
       game.addObserver(new dominion.util.Observer[GameEvent] {
         override def update(event: GameEvent): Unit =
-          events :+= event
+          events += event
       })
 
       game.undo()
@@ -537,11 +537,11 @@ class GameSpec extends AnyWordSpec with Matchers {
       game.advancePhase()
       game.undo()
 
-      var events = Vector.empty[GameEvent]
+      val events = scala.collection.mutable.ListBuffer.empty[GameEvent]
 
       game.addObserver(new dominion.util.Observer[GameEvent] {
         override def update(event: GameEvent): Unit =
-          events :+= event
+          events += event
       })
 
       game.redo()
@@ -574,11 +574,11 @@ class GameSpec extends AnyWordSpec with Matchers {
         table
       )
 
-      var events = Vector.empty[GameEvent]
+      val events = scala.collection.mutable.ListBuffer.empty[GameEvent]
 
       game.addObserver(new dominion.util.Observer[GameEvent] {
         override def update(event: GameEvent): Unit =
-          events :+= event
+          events += event
       })
 
       game.advancePhase()
@@ -623,10 +623,10 @@ class GameSpec extends AnyWordSpec with Matchers {
 
       val game = new Game(players, GameMode.StandardDeck, None)
 
-      var events = Vector.empty[GameEvent]
+      val events = scala.collection.mutable.ListBuffer.empty[GameEvent]
       game.addObserver(new dominion.util.Observer[GameEvent] {
         override def update(event: GameEvent): Unit =
-          events :+= event
+          events += event
       })
 
       (1 to 6).foreach(_ => game.advancePhase())

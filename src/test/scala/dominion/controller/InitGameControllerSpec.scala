@@ -3,22 +3,17 @@ package dominion.controller
 
 import dominion.model.*
 import dominion.model.playset.PlaySetCatalog
-import dominion.util.{Observer, PlaySet, TestConsole}
+import dominion.util.{CollectingObserver, PlaySet, TestConsole}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class InitGameControllerSpec extends AnyWordSpec with Matchers {
 
-  private class TestObserver extends Observer[InitGameEvent] {
-    var events = Vector.empty[InitGameEvent]
-
-    override def update(event: InitGameEvent): Unit =
-      events :+= event
-  }
+  private type TestObserver = CollectingObserver[InitGameEvent]
 
   private def runController(input: String): (Option[Game], TestObserver) = {
     val instance = new InitGameController
-    val observer = new TestObserver
+    val observer = new CollectingObserver[InitGameEvent]
     instance.addObserver(observer)
 
     val result = TestConsole.withInput(input)(instance.run())

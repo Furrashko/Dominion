@@ -2,18 +2,13 @@ package dominion.view
 
 import dominion.controller.{GameController, GameControllerEvent}
 import dominion.model.*
-import dominion.util.{Observer, PlaySet, TestConsole}
+import dominion.util.{CollectingObserver, PlaySet, TestConsole}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class TuiGameInputSpec extends AnyWordSpec with Matchers {
 
-  private class TestObserver extends Observer[GameControllerEvent] {
-    var events = Vector.empty[GameControllerEvent]
-
-    override def update(event: GameControllerEvent): Unit =
-      events :+= event
-  }
+  private type TestObserver = CollectingObserver[GameControllerEvent]
 
   private def createGame(): Game =
     new Game(
@@ -24,7 +19,7 @@ class TuiGameInputSpec extends AnyWordSpec with Matchers {
 
   private def createController(): (GameController, TestObserver) = {
     val controller = new GameController(createGame())
-    val observer = new TestObserver
+    val observer = new CollectingObserver[GameControllerEvent]
     controller.addObserver(observer)
     (controller, observer)
   }

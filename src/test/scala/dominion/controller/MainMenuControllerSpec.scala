@@ -2,25 +2,19 @@
 package dominion.controller
 
 import dominion.model.*
-import dominion.util.{Observer, PlaySet, TestConsole}
+import dominion.util.{CollectingObserver, PlaySet, TestConsole}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class MainMenuControllerSpec extends AnyWordSpec with Matchers {
 
-  private class TestObserver extends Observer[MainMenuEvent] {
-    var events = Vector.empty[MainMenuEvent]
-
-    override def update(event: MainMenuEvent): Unit = {
-      events :+= event
-    }
-  }
+  private type TestObserver = CollectingObserver[MainMenuEvent]
 
   private def runController(
                              input: String,
                              startGame: Game => Unit = _ => ()
                            ): (String, TestObserver) = {
-    val observer = new TestObserver
+    val observer = new CollectingObserver[MainMenuEvent]
     val controller = new MainMenuController(startGame)
     controller.addObserver(observer)
 
@@ -88,30 +82,35 @@ class MainMenuControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "start a standard game and pass it to the callback" in {
-      var startedGames = Vector.empty[Game]
+      val startedGames =
+        new java.util.concurrent.atomic.AtomicReference(Vector.empty[Game])
 
-      runController("1\n4\n0\nexit\n", game => startedGames :+= game)
+      runController("1\n4\n0\nexit\n",
+        game => startedGames.updateAndGet(games => games :+ game))
 
-      startedGames should have size 1
-      startedGames.head.players should have size 4
-      startedGames.head.gameMode shouldBe GameMode.StandardDeck
-      startedGames.head.playSet shouldBe Some(PlaySet.FirstGame)
+      val games = startedGames.get()
+      games should have size 1
+      games.head.players should have size 4
+      games.head.gameMode shouldBe GameMode.StandardDeck
+      games.head.playSet shouldBe Some(PlaySet.FirstGame)
     }
 
     "return to the menu when standard game initialization is cancelled at player count" in {
-      var startedGames = Vector.empty[Game]
+      val startedGames =
+        new java.util.concurrent.atomic.AtomicReference(Vector.empty[Game])
 
-      runController("1\n", game => startedGames :+= game)
+      runController("1\n", game => startedGames.updateAndGet(games => games :+ game))
 
-      startedGames shouldBe empty
+      startedGames.get() shouldBe empty
     }
 
     "return to the menu when standard game initialization is cancelled at playset selection" in {
-      var startedGames = Vector.empty[Game]
+      val startedGames =
+        new java.util.concurrent.atomic.AtomicReference(Vector.empty[Game])
 
-      runController("1\n2\n", game => startedGames :+= game)
+      runController("1\n2\n", game => startedGames.updateAndGet(games => games :+ game))
 
-      startedGames shouldBe empty
+      startedGames.get() shouldBe empty
     }
   }
 }

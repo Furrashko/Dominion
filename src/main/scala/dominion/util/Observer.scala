@@ -10,14 +10,15 @@ trait Observer[T] {
  */
 trait Observable[T] {
 
-  private var registeredObservers: Set[Observer[T]] = Set.empty
+  private val registeredObservers =
+    new java.util.concurrent.CopyOnWriteArraySet[Observer[T]]()
 
   def addObserver(observer: Observer[T]): Unit =
-    registeredObservers += observer
+    registeredObservers.add(observer)
 
   def removeObserver(observer: Observer[T]): Unit =
-    registeredObservers -= observer
+    registeredObservers.remove(observer)
 
   def notifyObservers(value: T): Unit =
-    registeredObservers.foreach(_.update(value))
+    registeredObservers.forEach(_.update(value))
 }

@@ -10,21 +10,17 @@ import scala.io.StdIn.readLine
 /** TUI view: observes controller events and handles interactive card decisions. */
 final class GameView extends Observer[GameControllerEvent] with DecisionProvider {
 
-  private var observedController: Option[GameController] = None
-  private var observedGame: Option[Game] = None
+  private val observedController =
+    new java.util.concurrent.atomic.AtomicReference[Option[GameController]](None)
 
   def attach(controller: GameController): Unit = {
     detach()
-    observedController = Some(controller)
-    observedGame = Some(controller.game)
+    observedController.set(Some(controller))
     controller.addObserver(this)
   }
 
-  def detach(): Unit = {
-    observedController.foreach(_.removeObserver(this))
-    observedController = None
-    observedGame = None
-  }
+  def detach(): Unit =
+    observedController.getAndSet(None).foreach(_.removeObserver(this))
 
   override def update(event: GameControllerEvent): Unit = event match {
     case GameControllerEvent.ShowGame => render()
@@ -37,10 +33,10 @@ final class GameView extends Observer[GameControllerEvent] with DecisionProvider
   }
 
   def render(): Unit =
-    observedGame.foreach(game => println(GameView.render(game)))
+    observedController.get().foreach(controller => println(GameView.render(controller.game)))
 
   def renderSupply(): Unit =
-    observedGame.foreach(game => println(GameView.renderSupply(game)))
+    observedController.get().foreach(controller => println(GameView.renderSupply(controller.game)))
 
   private def showHelp(): Unit =
     println(
