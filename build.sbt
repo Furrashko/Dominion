@@ -6,7 +6,7 @@ libraryDependencies += "org.scalactic" %% "scalactic" % "3.2.14"
 libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.14" % "test"
 // ScalaFX 21 is compiled for Java 17+ and runs on Java 21, the project's
 // minimum runtime. Newer ScalaFX 27 builds require Java 25 (class file 69).
-libraryDependencies += "org.scalafx" %% "scalafx" % "27.0.0-R39"
+libraryDependencies += "org.scalafx" %% "scalafx" % "21.0.0-R32"
 
 // Avoids JavaFX double-initialization issues when running via sbt
 fork := true
