@@ -1,6 +1,7 @@
 package dominion.view
 
 // $COVERAGE-OFF$
+import javafx.event.ActionEvent
 import dominion.controller.{GameController, GameControllerEvent}
 import dominion.model.*
 import dominion.util.Observer

@@ -3,6 +3,7 @@ package dominion.view
 // $COVERAGE-OFF$
 import dominion.controller.GameController
 import dominion.model.DecisionProvider
+import dominion.util.GameGui
 import scalafx.application.Platform
 import java.util.concurrent.atomic.{AtomicBoolean, AtomicReference}
 

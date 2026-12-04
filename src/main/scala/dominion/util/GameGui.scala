@@ -1,4 +1,4 @@
-package dominion.view
+package dominion.util
 
 import dominion.controller.GameController
 import dominion.model.DecisionProvider

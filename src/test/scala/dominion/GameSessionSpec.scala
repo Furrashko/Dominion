@@ -2,8 +2,7 @@ package dominion
 
 import dominion.controller.GameController
 import dominion.model.*
-import dominion.util.{PlaySet, TestConsole}
-import dominion.view.GameGui
+import dominion.util.{GameGui, PlaySet, TestConsole}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import java.util.concurrent.atomic.{AtomicInteger, AtomicReference}

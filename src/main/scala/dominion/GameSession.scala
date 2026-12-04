@@ -2,7 +2,8 @@ package dominion
 
 import dominion.controller.{GameController, GameLauncher}
 import dominion.model.Game
-import dominion.view.{GameGui, GameView, TuiGameInput}
+import dominion.util.GameGui
+import dominion.view.{GameView, TuiGameInput}
 
 /** Owns a game session and wires its TUI and GUI views to the controller. */
 final class GameSession(gui: GameGui) extends GameLauncher:
