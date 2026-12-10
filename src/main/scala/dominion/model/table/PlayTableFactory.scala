@@ -3,7 +3,7 @@ package dominion.model.table
 import dominion.model.*
 import dominion.model.playset.PlaySetDefinition
 
-object PlayTableFactory {
+private[model] object PlayTableFactory {
 
   def create(
               playerCount: Int,

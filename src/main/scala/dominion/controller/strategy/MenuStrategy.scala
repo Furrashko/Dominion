@@ -1,9 +1,15 @@
 package dominion.controller.strategy
 
+final case class MenuResult(
+  continue: Boolean,
+  message: Option[String] = None
+)
+
 /**
  * A menu strategy performs one menu action.
  *
- * @return true if the main menu should continue, false if it should terminate.
+ * The controller decides how messages are presented, so strategies never
+ * write to the console directly.
  */
 trait MenuStrategy:
-  def execute(): Boolean
+  def execute(): MenuResult

@@ -1,61 +1,54 @@
 
 package dominion.view
 
-import dominion.controller.MainMenuEvent
+import dominion.controller.{GameLauncher, InitGameUi, MainMenuController, MainMenuEvent}
+import dominion.util.TestConsole
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class MainMenuViewSpec extends AnyWordSpec with Matchers {
 
+  private def createView(): MainMenuView =
+    new MainMenuView(new MainMenuController(GameLauncher.noop, InitGameUi.noop))
+
+  private def update(event: MainMenuEvent): String = {
+    val view = createView()
+    val (_, output) = TestConsole.capture(view.update(event))
+    output
+  }
+
   "MainMenuView.update" should {
 
     "show the complete main menu when receiving ShowMenu" in {
-      var messages = Vector.empty[String]
-      val view = new MainMenuView(message => messages :+= message)
+      val output = update(MainMenuEvent.ShowMenu)
 
-      view.update(MainMenuEvent.ShowMenu)
-
-      messages should have size 1
-      messages.head shouldBe
-        """
-          |-- Choose Game-mode: --
-          |Type 0 for Cheat Mode.
-          |Type 1 for Starter Deck.
-          |Type "help" to get help.
-          |Type "exit" to terminate the session.
-          |""".stripMargin
+      output should include("-- Choose Game-mode: --")
+      output should include("Type 0 for Cheat Mode.")
+      output should include("Type 1 for Starter Deck.")
+      output should include("Type \"help\" to get help.")
+      output should include("Type \"exit\" to terminate the session.")
+      output.linesIterator.count(_.nonEmpty) shouldBe 5
     }
 
     "show a custom message when receiving ShowMessage" in {
-      var messages = Vector.empty[String]
-      val view = new MainMenuView(message => messages :+= message)
-
-      view.update(MainMenuEvent.ShowMessage("Test message"))
-
-      messages shouldBe Vector("Test message")
+      update(MainMenuEvent.ShowMessage("Test message")) shouldBe
+        "Test message\n"
     }
 
     "show an empty message when receiving ShowMessage with empty content" in {
-      var messages = Vector.empty[String]
-      val view = new MainMenuView(message => messages :+= message)
-
-      view.update(MainMenuEvent.ShowMessage(""))
-
-      messages shouldBe Vector("")
+      update(MainMenuEvent.ShowMessage("")) shouldBe "\n"
     }
 
     "handle multiple events in the correct order" in {
-      var messages = Vector.empty[String]
-      val view = new MainMenuView(message => messages :+= message)
+      val view = createView()
+      val (_, output) = TestConsole.capture {
+        view.update(MainMenuEvent.ShowMenu)
+        view.update(MainMenuEvent.ShowMessage("Test"))
+        view.update(MainMenuEvent.ShowMessage(""))
+      }
 
-      view.update(MainMenuEvent.ShowMenu)
-      view.update(MainMenuEvent.ShowMessage("Test"))
-      view.update(MainMenuEvent.ShowMessage(""))
-
-      messages should have size 3
-      messages(0) should include("Choose Game-mode")
-      messages(1) shouldBe "Test"
-      messages(2) shouldBe ""
+      output should include("Choose Game-mode")
+      output should endWith("Test\n\n")
     }
   }
 }

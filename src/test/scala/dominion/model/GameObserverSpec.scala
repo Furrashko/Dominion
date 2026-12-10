@@ -1,6 +1,6 @@
 package dominion.model
 
-import dominion.util.{Observable, Observer, PlaySet}
+import dominion.util.{CollectingObserver, CountingObserver, Observable, PlaySet}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -11,28 +11,22 @@ class GameObserverSpec extends AnyWordSpec with Matchers {
   "Game observers" should {
     "be notified when the current player changes" in {
       val game = createGame()
-      var events = Vector.empty[GameEvent]
-      val observer = new Observer[GameEvent] {
-        override def update(event: GameEvent): Unit = events :+= event
-      }
+      val observer = new CollectingObserver[GameEvent]
       game.addObserver(observer)
       game.nextTurn()
 
       // Phase transition and GameUpdated notifications remain part of nextTurn's event contract.
-      events.collectFirst {
+      observer.events.collectFirst {
         case CurrentPlayerChanged(player) => player
       } shouldBe Some(game.players(1))
     }
 
     "be notified when the phase changes" in {
       val game = createGame()
-      var events = Vector.empty[GameEvent]
-      val observer = new Observer[GameEvent] {
-        override def update(event: GameEvent): Unit = events :+= event
-      }
+      val observer = new CollectingObserver[GameEvent]
       game.addObserver(observer)
       game.advancePhase()
-      events shouldBe Vector(
+      observer.events shouldBe Vector(
         TurnPhaseChanged(game.currentPlayer, TurnPhase.Buy),
         GameUpdated("advance-phase")
       )
@@ -40,82 +34,61 @@ class GameObserverSpec extends AnyWordSpec with Matchers {
 
     "notify multiple observers" in {
       val game = createGame()
-      var firstCount = 0
-      var secondCount = 0
-      val first = new Observer[GameEvent] {
-        override def update(event: GameEvent): Unit = firstCount += 1
-      }
-      val second = new Observer[GameEvent] {
-        override def update(event: GameEvent): Unit = secondCount += 1
-      }
+      val first = new CountingObserver[GameEvent]
+      val second = new CountingObserver[GameEvent]
       game.addObserver(first)
       game.addObserver(second)
       game.advancePhase()
-      firstCount shouldBe 2
-      secondCount shouldBe 2
+      first.count shouldBe 2
+      second.count shouldBe 2
     }
 
     "not register the same observer more than once" in {
       val game = createGame()
-      var count = 0
-      val observer = new Observer[GameEvent] {
-        override def update(event: GameEvent): Unit = count += 1
-      }
+      val observer = new CountingObserver[GameEvent]
       game.addObserver(observer)
       game.addObserver(observer)
       game.advancePhase()
-      count shouldBe 2
+      observer.count shouldBe 2
     }
 
     "stop notifying an observer after it is removed" in {
       val game = createGame()
-      var count = 0
-      val observer = new Observer[GameEvent] {
-        override def update(event: GameEvent): Unit = count += 1
-      }
+      val observer = new CountingObserver[GameEvent]
       game.addObserver(observer)
       game.removeObserver(observer)
       game.advancePhase()
-      count shouldBe 0
+      observer.count shouldBe 0
     }
 
     "allow removing an observer multiple times" in {
       val game = createGame()
-      var count = 0
-      val observer = new Observer[GameEvent] {
-        override def update(event: GameEvent): Unit = count += 1
-      }
+      val observer = new CountingObserver[GameEvent]
       game.addObserver(observer)
       game.removeObserver(observer)
       game.removeObserver(observer)
       game.advancePhase()
-      count shouldBe 0
+      observer.count shouldBe 0
     }
 
     "allow registering an observer again after removal" in {
       val game = createGame()
-      var count = 0
-      val observer = new Observer[GameEvent] {
-        override def update(event: GameEvent): Unit = count += 1
-      }
+      val observer = new CountingObserver[GameEvent]
       game.addObserver(observer)
       game.removeObserver(observer)
       game.addObserver(observer)
       game.advancePhase()
-      count shouldBe 2
+      observer.count shouldBe 2
     }
 
     "not notify observers when an operation fails" in {
       val game = createGame()
-      var events = Vector.empty[GameEvent]
-      val observer = new Observer[GameEvent] {
-        override def update(event: GameEvent): Unit = events :+= event
-      }
+      val observer = new CollectingObserver[GameEvent]
       game.addObserver(observer)
       intercept[IllegalArgumentException] {
         game.playAction(new ActionCard("Foreign", 0) {})
       }
-      events shouldBe empty
+      observer.events shouldBe empty
     }
   }
 
@@ -125,19 +98,13 @@ class GameObserverSpec extends AnyWordSpec with Matchers {
         def publish(value: String): Unit = notifyObservers(value)
       }
       val observable = new TestObservable
-      var first = Vector.empty[String]
-      var second = Vector.empty[String]
-      val firstObserver = new Observer[String] {
-        override def update(value: String): Unit = first :+= value
-      }
-      val secondObserver = new Observer[String] {
-        override def update(value: String): Unit = second :+= value
-      }
+      val firstObserver = new CollectingObserver[String]
+      val secondObserver = new CollectingObserver[String]
       observable.addObserver(firstObserver)
       observable.addObserver(secondObserver)
       observable.publish("test")
-      first shouldBe Vector("test")
-      second shouldBe Vector("test")
+      firstObserver.events shouldBe Vector("test")
+      secondObserver.events shouldBe Vector("test")
     }
   }
 }

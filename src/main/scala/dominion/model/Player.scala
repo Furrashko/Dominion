@@ -1,5 +1,6 @@
 package dominion.model
 
+import java.util.concurrent.atomic.{AtomicInteger, AtomicReference}
 import scala.util.Random
 
 private[model] case class PlayerSnapshot(
@@ -15,35 +16,42 @@ private[model] case class PlayerSnapshot(
 
 class Player(
   val id: Int,
-  var perRoundActions: Int = 1,
-  var perRoundMoney: Int = 0,
-  var perRoundBuys: Int = 1
+  initialActions: Int = 1,
+  initialMoney: Int = 0,
+  initialBuys: Int = 1
 ) {
 
   private val deck = new Deck
   private val discardPile = new DiscardPile
 
-  private var hand: List[Card] = Nil
-  private var played: List[Card] = Nil
-  private var treasureMoneySpent = 0
+  private val hand = new AtomicReference[List[Card]](Nil)
+  private val played = new AtomicReference[List[Card]](Nil)
+  private val actions = new AtomicInteger(initialActions)
+  private val money = new AtomicInteger(initialMoney)
+  private val buys = new AtomicInteger(initialBuys)
+  private val treasureMoneySpent = new AtomicInteger(0)
 
-  def handCards: List[Card] = hand
-  def playedCards: List[Card] = played
-  def handSize: Int = hand.size
+  def handCards: List[Card] = hand.get()
+  def playedCards: List[Card] = played.get()
+  def handSize: Int = hand.get().size
   def deckSize: Int = deck.size
   def discardPileSize: Int = discardPile.size
 
-  def availableActions: Int = perRoundActions
+  def perRoundActions: Int = actions.get()
+  def perRoundMoney: Int = money.get()
+  def perRoundBuys: Int = buys.get()
+
+  def availableActions: Int = actions.get()
 
   def availableMoney: Int =
-    perRoundMoney +
-      played.collect { case card: TreasureCard => card.value }.sum -
-      treasureMoneySpent
+    money.get() +
+      played.get().collect { case card: TreasureCard => card.value }.sum -
+      treasureMoneySpent.get()
 
-  def availableBuys: Int = perRoundBuys
+  def availableBuys: Int = buys.get()
 
   def victoryPoints: Int =
-    (hand ++ played ++ discardPileCards(discardPileSize) ++ deck.cardsSnapshot)
+    (hand.get() ++ played.get() ++ discardPileCards(discardPileSize) ++ deck.cardsSnapshot)
       .collect { case card: VictoryCard => card.victoryPoints }
       .sum
 
@@ -58,25 +66,26 @@ class Player(
   def drawCardsToHand(count: Int): List[Card] = {
     require(count >= 0, "Draw count cannot be negative")
     val drawnCards = List.fill(count)(drawCard()).flatten
-    hand = hand ++ drawnCards
+    hand.updateAndGet(current => current ++ drawnCards)
     drawnCards
   }
 
   def addCardToHand(card: Card): Unit =
-    hand = hand :+ card
+    hand.updateAndGet(current => current :+ card)
 
   def removeCardFromHand(card: Card): Boolean = {
-    val index = hand.indexWhere(_ eq card)
+    val current = hand.get()
+    val index = current.indexWhere(_ eq card)
     if (index < 0) false
     else {
-      hand = hand.patch(index, Nil, 1)
+      hand.set(current.patch(index, Nil, 1))
       true
     }
   }
 
   def playCard(card: Card): Boolean = {
     if (removeCardFromHand(card)) {
-      played = played :+ card
+      played.updateAndGet(current => current :+ card)
       true
     } else false
   }
@@ -87,15 +96,11 @@ class Player(
   def discardCard(card: Card): Unit =
     discardPile.add(card)
 
-  def discardHand(): Unit = {
-    discardPile.addAll(hand)
-    hand = Nil
-  }
+  def discardHand(): Unit =
+    discardPile.addAll(hand.getAndSet(Nil))
 
-  def discardPlayedCards(): Unit = {
-    discardPile.addAll(played)
-    played = Nil
-  }
+  def discardPlayedCards(): Unit =
+    discardPile.addAll(played.getAndSet(Nil))
 
   def discardPileCards(count: Int): List[Card] =
     discardPile.peekTop(count)
@@ -111,64 +116,64 @@ class Player(
 
   def addActions(amount: Int): Unit = {
     require(amount >= 0, "Action amount cannot be negative")
-    perRoundActions += amount
+    actions.addAndGet(amount)
   }
 
   def useAction(): Unit = {
-    require(perRoundActions > 0, "No actions available")
-    perRoundActions -= 1
+    require(actions.get() > 0, "No actions available")
+    actions.decrementAndGet()
   }
 
   def addMoney(amount: Int): Unit = {
     require(amount >= 0, "Money amount cannot be negative")
-    perRoundMoney += amount
+    money.addAndGet(amount)
   }
 
   def spendMoney(amount: Int): Unit = {
     require(amount >= 0, "Money amount cannot be negative")
     require(availableMoney >= amount, "Not enough money")
-    val fromBonus = amount.min(perRoundMoney)
-    perRoundMoney -= fromBonus
-    treasureMoneySpent += amount - fromBonus
+    val fromBonus = amount.min(money.get())
+    money.addAndGet(-fromBonus)
+    treasureMoneySpent.addAndGet(amount - fromBonus)
   }
 
   def addBuys(amount: Int): Unit = {
     require(amount >= 0, "Buy amount cannot be negative")
-    perRoundBuys += amount
+    buys.addAndGet(amount)
   }
 
   def useBuy(): Unit = {
-    require(perRoundBuys > 0, "No buys available")
-    perRoundBuys -= 1
+    require(buys.get() > 0, "No buys available")
+    buys.decrementAndGet()
   }
 
   def resetTurnResources(): Unit = {
-    perRoundActions = 1
-    perRoundMoney = 0
-    perRoundBuys = 1
-    treasureMoneySpent = 0
+    actions.set(1)
+    money.set(0)
+    buys.set(1)
+    treasureMoneySpent.set(0)
   }
 
   private[model] def snapshot: PlayerSnapshot =
     PlayerSnapshot(
       deck.cardsSnapshot,
       discardPile.cardsSnapshot,
-      hand,
-      played,
-      perRoundActions,
-      perRoundMoney,
-      perRoundBuys,
-      treasureMoneySpent
+      hand.get(),
+      played.get(),
+      actions.get(),
+      money.get(),
+      buys.get(),
+      treasureMoneySpent.get()
     )
 
   private[model] def restore(state: PlayerSnapshot): Unit = {
     deck.restore(state.deck)
     discardPile.restore(state.discardPile)
-    hand = state.hand
-    played = state.playedCards
-    perRoundActions = state.actions
-    perRoundMoney = state.money
-    perRoundBuys = state.buys
-    treasureMoneySpent = state.treasureMoneySpent
+    hand.set(state.hand)
+    played.set(state.playedCards)
+    actions.set(state.actions)
+    money.set(state.money)
+    buys.set(state.buys)
+    treasureMoneySpent.set(state.treasureMoneySpent)
   }
 }

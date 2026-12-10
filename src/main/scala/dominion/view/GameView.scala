@@ -1,64 +1,42 @@
 package dominion.view
 
-import dominion.controller.{GameController, GameControllerEvent}
+import dominion.controller.{GameControllerApi, GameControllerEvent}
 import dominion.model.*
-import dominion.model.table.CardPile
 import dominion.util.Observer
 import scala.annotation.tailrec
+import scala.io.StdIn.readLine
 
 /** TUI view: observes controller events and handles interactive card decisions. */
-final class GameView(
-  readInput: () => String,
-  printMessage: String => Unit
-) extends Observer[GameControllerEvent] with DecisionProvider {
+final class GameView(controller: GameControllerApi)
+    extends Observer[GameControllerEvent] with DecisionProvider {
 
-  private var observedController: Option[GameController] = None
-  private var observedGame: Option[Game] = None
+  controller.addObserver(this)
 
-  def attach(controller: GameController): Unit = {
-    detach()
-    observedController = Some(controller)
-    observedGame = Some(controller.game)
-    controller.addObserver(this)
-  }
-
-  def detach(): Unit = {
-    observedController.foreach(_.removeObserver(this))
-    observedController = None
-    observedGame = None
-  }
+  def detach(): Unit =
+    controller.removeObserver(this)
 
   override def update(event: GameControllerEvent): Unit = event match {
     case GameControllerEvent.ShowGame => render()
+    case GameControllerEvent.ShowInitialState =>
+      println(GameView.sessionInfo(controller.game))
+      showHelp()
+      render()
     case GameControllerEvent.ShowHelp => showHelp()
-    case GameControllerEvent.ShowPrompt(message) => printMessage(message)
-    case GameControllerEvent.ShowMessage(message) => printMessage(message)
+    case GameControllerEvent.ShowPrompt(message) => println(message)
+    case GameControllerEvent.ShowMessage(message) => println(message)
     case GameControllerEvent.GameChanged(_: GameUpdated) => render()
     case GameControllerEvent.GameChanged(GameStateRestored) => ()
     case GameControllerEvent.GameChanged(_) => ()
   }
 
   def render(): Unit =
-    observedGame.foreach(game => printMessage(GameView.render(game)))
+    println(GameView.render(controller.game))
 
   def renderSupply(): Unit =
-    observedGame.foreach(game => printMessage(GameView.renderSupply(game)))
+    println(GameView.renderSupply(controller.game))
 
   private def showHelp(): Unit =
-    printMessage(
-      """Befehle:
-        |  play <index>       Aktionskarte (Action) oder Schatzkarte (Buy) spielen
-        |  treasure <index>   Schatzkarte spielen (Buy)
-        |  buy <Kartenname>   Karte aus dem Vorrat kaufen
-        |  phase              Zur nächsten Phase wechseln
-        |  undo               Letzten Spielzug rückgängig machen
-        |  redo               Rückgängig gemachten Spielzug wiederholen
-        |  status             Spielzustand anzeigen
-        |  help               Diese Hilfe anzeigen
-        |  quit               Spiel verlassen
-        |
-        |Handkarten sind mit 1-basierten Indizes nummeriert.""".stripMargin
-    )
+    println(GameView.helpText)
 
   override def chooseCardsToDiscard(
     player: Player,
@@ -108,17 +86,17 @@ final class GameView(
   }
 
   override def shouldRevealMoat(defendingPlayer: Player): Boolean = {
-    printMessage(s"Spieler ${defendingPlayer.id}: Moat aufdecken? (j/n)")
-    Option(readInput()).getOrElse("").trim.toLowerCase match {
+    println(s"Spieler ${defendingPlayer.id}: Moat aufdecken? (j/n)")
+    Option(readLine()).getOrElse("").trim.toLowerCase match {
       case "j" | "ja" | "y" | "yes" => true
       case _ => false
     }
   }
 
   private def printCards(prompt: String, cards: List[Card]): Unit = {
-    printMessage(prompt)
+    println(prompt)
     cards.zipWithIndex.foreach { case (card, index) =>
-      printMessage(s"  ${index + 1}. ${card.name} (Kosten ${card.cost})")
+      println(s"  ${index + 1}. ${card.name} (Kosten ${card.cost})")
     }
   }
 
@@ -128,38 +106,57 @@ final class GameView(
     allowEmpty: Boolean
   ): Option[List[Int]] = {
     @tailrec
-    def loop(): Option[List[Int]] = {
-      val raw = readInput()
-      if (raw == null) None
-      else {
-        val value = raw.trim
-        if (value.isEmpty && allowEmpty) Some(Nil)
-        else {
-          val indices = value.split("[,\\s]+").toList
-            .flatMap(_.toIntOption).map(_ - 1)
-          val valid =
-            indices.nonEmpty &&
-              indices.distinct.size == indices.size &&
-              indices.forall(index => index >= 0 && index < cards.size) &&
-              requiredCount.forall(_ == indices.size)
-
-          if (valid) Some(indices)
+    def loop(): Option[List[Int]] =
+      Option(readLine()) match {
+        case None => None
+        case Some(raw) =>
+          val value = raw.trim
+          if (value.isEmpty && allowEmpty) Some(Nil)
           else {
-            val countHint = requiredCount.fold("beliebig viele")(_.toString)
-            printMessage(
-              s"Ungültige Auswahl. Gib $countHint unterschiedliche Indizes aus 1 bis ${cards.size} ein."
-            )
-            loop()
+            val indices = value.split("[,\\s]+").toList
+              .flatMap(_.toIntOption).map(_ - 1)
+            val valid =
+              indices.nonEmpty &&
+                indices.distinct.size == indices.size &&
+                indices.forall(index => index >= 0 && index < cards.size) &&
+                requiredCount.forall(_ == indices.size)
+
+            if (valid) Some(indices)
+            else {
+              val countHint = requiredCount.fold("beliebig viele")(_.toString)
+              println(
+                s"Ungültige Auswahl. Gib $countHint unterschiedliche Indizes aus 1 bis ${cards.size} ein."
+              )
+              loop()
+            }
           }
-        }
       }
-    }
     loop()
   }
 }
 
 object GameView {
-  def render(game: Game): String = {
+  val helpText: String =
+    """Befehle:
+      |  play <index>       Aktionskarte (Action) oder Schatzkarte (Buy) spielen
+      |  treasure <index>   Schatzkarte spielen (Buy)
+      |  buy <Kartenname>   Karte aus dem Vorrat kaufen
+      |  phase              Zur nächsten Phase wechseln
+      |  undo               Letzten Spielzug rückgängig machen
+      |  redo               Rückgängig gemachten Spielzug wiederholen
+      |  status             Spielzustand anzeigen
+      |  help               Diese Hilfe anzeigen
+      |  quit               Spiel verlassen
+      |
+      |Handkarten sind mit 1-basierten Indizes nummeriert.""".stripMargin
+
+  def sessionInfo(game: GameModel): String =
+    s"""Game successfully initialized.
+       |Players: ${game.players.size}
+       |Game Mode: ${game.gameMode}
+       |PlaySet: ${game.playSet.map(_.displayName).getOrElse("Custom")}""".stripMargin
+
+  def render(game: GameModel): String = {
     val player = game.currentPlayer
     val hand = player.handCards.zipWithIndex.map { case (card, index) =>
       f"${index + 1}%2d. ${card.name}%-14s Kosten: ${card.cost}%2d"
@@ -195,8 +192,8 @@ object GameView {
     board + endStatus + "\n" + renderSupply(game)
   }
 
-  def renderSupply(game: Game): String = {
-    val piles = game.playTable.allPiles.filterNot(_.isEmpty)
+  def renderSupply(game: GameModel): String = {
+    val piles = game.supplyPiles.filter(_.count > 0)
     val actions = piles.filter(_.card.isInstanceOf[ActionCard])
     val treasures = piles.filter(_.card.isInstanceOf[TreasureCard])
     val victories = piles.filter(_.card.isInstanceOf[VictoryCard])
@@ -219,7 +216,7 @@ object GameView {
     s"$header\n$body\n${"=" * header.length}"
   }
 
-  private def renderSection(title: String, piles: List[CardPile]): String =
+  private def renderSection(title: String, piles: List[SupplyPile]): String =
     if (piles.isEmpty) ""
     else {
       val rows = piles.sortBy(pile => (pile.card.cost, pile.card.name)).map { pile =>

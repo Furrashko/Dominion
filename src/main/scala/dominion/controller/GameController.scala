@@ -1,13 +1,15 @@
 package dominion.controller
 
 import dominion.model.*
-import dominion.util.{Observable, Observer}
-import scala.util.control.NonFatal
+import dominion.util.Observer
+import java.util.concurrent.atomic.AtomicReference
+import scala.util.{Failure, Success, Try}
 
 /** Events consumed by GameView. The controller never performs presentation. */
 sealed trait GameControllerEvent
 object GameControllerEvent {
   case object ShowGame extends GameControllerEvent
+  case object ShowInitialState extends GameControllerEvent
   case object ShowHelp extends GameControllerEvent
   final case class ShowPrompt(message: String) extends GameControllerEvent
   final case class ShowMessage(message: String) extends GameControllerEvent
@@ -19,10 +21,16 @@ object GameControllerEvent {
  * Game events are forwarded so the view only needs to observe this controller.
  */
 final class GameController(
-  val game: Game,
-  readInput: () => String,
+  val game: GameModel,
   decisions: DecisionProvider = DecisionProvider.default
-) extends Observable[GameControllerEvent] {
+) extends GameCommandControllerApi {
+
+  private val decisionProvider =
+    new AtomicReference[DecisionProvider](decisions)
+
+  /** Lets a self-registering view install its interactive decision handler. */
+  def setDecisionProvider(provider: DecisionProvider): Unit =
+    decisionProvider.set(provider)
 
   private val gameObserver: Observer[GameEvent] = new Observer[GameEvent] {
     override def update(event: GameEvent): Unit =
@@ -39,7 +47,8 @@ final class GameController(
 
   def playHandCard(index: Int): Unit =
     (game.currentPhase, handCard(index)) match {
-      case (TurnPhase.Action, card: ActionCard) => game.playAction(card, decisions)
+      case (TurnPhase.Action, card: ActionCard) =>
+        game.playAction(card, decisionProvider.get())
       case (TurnPhase.Buy, card: TreasureCard) => game.playTreasure(card)
       case (TurnPhase.Action, _: TreasureCard) =>
         throw new IllegalArgumentException("Treasure cards can only be played during Buy")
@@ -56,7 +65,7 @@ final class GameController(
     require(game.currentPhase == TurnPhase.Action,
       "Action cards can only be played during Action")
     require(card.isInstanceOf[ActionCard], "Selected card is not an ActionCard")
-    game.playAction(card.asInstanceOf[ActionCard], decisions)
+    game.playAction(card.asInstanceOf[ActionCard], decisionProvider.get())
   }
 
   def playTreasure(index: Int): Unit = {
@@ -74,58 +83,68 @@ final class GameController(
 
   /** Returns false only when the input loop should terminate. */
   def execute(command: String): Boolean = {
-    val input = Option(command).getOrElse("").trim
-    if (input.isEmpty) return true
+    val input = command.trim
+    if (input.isEmpty) true
+    else {
+      val separator = input.indexWhere(_.isWhitespace)
+      val action = if (separator < 0) input.toLowerCase
+        else input.substring(0, separator).toLowerCase
+      val argument = if (separator < 0) ""
+        else input.substring(separator).trim
 
-    val separator = input.indexWhere(_.isWhitespace)
-    val action = if (separator < 0) input.toLowerCase
-      else input.substring(0, separator).toLowerCase
-    val argument = if (separator < 0) ""
-      else input.substring(separator).trim
-
-    try {
-      action match {
-        case "play" => playHandCard(parseHandIndex(argument))
-        case "treasure" => playTreasure(parseHandIndex(argument))
-        case "buy" =>
-          require(argument.nonEmpty, "Usage: buy <card name>")
-          buy(argument)
-        case "phase" | "end" => advancePhase()
-        case "undo" =>
-          if (!undo()) notifyObservers(GameControllerEvent.ShowMessage(
-            "Nichts zum Rückgängigmachen vorhanden."))
-        case "redo" =>
-          if (!redo()) notifyObservers(GameControllerEvent.ShowMessage(
-            "Nichts zum Wiederholen vorhanden."))
-        case "status" | "show" =>
-          notifyObservers(GameControllerEvent.ShowGame)
-        case "help" => notifyObservers(GameControllerEvent.ShowHelp)
-        case "quit" | "exit" => return false
-        case other =>
+      Try {
+        action match {
+          case "play" =>
+            playHandCard(parseHandIndex(argument))
+            true
+          case "treasure" =>
+            playTreasure(parseHandIndex(argument))
+            true
+          case "buy" =>
+            require(argument.nonEmpty, "Usage: buy <card name>")
+            buy(argument)
+            true
+          case "phase" | "end" =>
+            advancePhase()
+            true
+          case "undo" =>
+            if (!undo()) notifyObservers(GameControllerEvent.ShowMessage(
+              "Nichts zum Rückgängigmachen vorhanden."))
+            true
+          case "redo" =>
+            if (!redo()) notifyObservers(GameControllerEvent.ShowMessage(
+              "Nichts zum Wiederholen vorhanden."))
+            true
+          case "status" | "show" =>
+            notifyObservers(GameControllerEvent.ShowGame)
+            true
+          case "help" =>
+            notifyObservers(GameControllerEvent.ShowHelp)
+            true
+          case "quit" | "exit" => false
+          case other =>
+            notifyObservers(GameControllerEvent.ShowMessage(
+              s"Unbekannter Befehl: $other. 'help' zeigt die Befehle."))
+            true
+        }
+      } match {
+        case Success(continue) => continue
+        case Failure(exception) =>
           notifyObservers(GameControllerEvent.ShowMessage(
-            s"Unbekannter Befehl: $other. 'help' zeigt die Befehle."))
+            s"Zug abgelehnt: ${Option(exception.getMessage).getOrElse("Ungültiger Zug")}"))
+          true
       }
-    } catch {
-      case NonFatal(exception) =>
-        notifyObservers(GameControllerEvent.ShowMessage(
-          s"Zug abgelehnt: ${Option(exception.getMessage).getOrElse("Ungültiger Zug")}"))
-    }
-    true
-  }
-
-  def run(): Unit = {
-    notifyObservers(GameControllerEvent.ShowHelp)
-    notifyObservers(GameControllerEvent.ShowGame)
-
-    var running = true
-    while (running) {
-      notifyObservers(GameControllerEvent.ShowPrompt(
-        s"${game.currentPlayer.id}/${game.currentPhase} >"))
-      val line = readInput()
-      if (line == null) running = false
-      else running = execute(line)
     }
   }
+
+  /** Emits the initial view state once a view is attached. */
+  def showInitialState(): Unit =
+    notifyObservers(GameControllerEvent.ShowInitialState)
+
+  /** Emits the current prompt. Input handling lives in the view layer. */
+  def showPrompt(): Unit =
+    notifyObservers(GameControllerEvent.ShowPrompt(
+      s"${game.currentPlayer.id}/${game.currentPhase} >"))
 
   def close(): Unit = game.removeObserver(gameObserver)
 

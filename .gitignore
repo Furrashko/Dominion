@@ -11,3 +11,5 @@ project/metals.sbt
 sonar-project.properties
 .scannerwork/
 report-task.txt
+
+*.zip

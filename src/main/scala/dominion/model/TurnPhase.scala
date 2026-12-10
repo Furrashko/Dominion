@@ -1,22 +1,29 @@
 
 package dominion.model
 
-enum TurnPhase {
+/** State pattern: every phase decides how the game advances from itself. */
+sealed trait TurnPhase:
 
-  case Action
-  case Buy
-  case Cleanup
+  def next: Option[TurnPhase]
 
-  def next: Option[TurnPhase] =
-    this match {
+  private[model] def advance(game: Game): Unit
 
-      case Action =>
-        Some(Buy)
+object TurnPhase:
 
-      case Buy =>
-        Some(Cleanup)
+  case object Action extends TurnPhase:
+    override def next: Option[TurnPhase] = Some(Buy)
 
-      case Cleanup =>
-        None
-    }
-}
+    private[model] def advance(game: Game): Unit =
+      game.enterBuyPhase()
+
+  case object Buy extends TurnPhase:
+    override def next: Option[TurnPhase] = Some(Cleanup)
+
+    private[model] def advance(game: Game): Unit =
+      game.enterCleanupPhase()
+
+  case object Cleanup extends TurnPhase:
+    override def next: Option[TurnPhase] = None
+
+    private[model] def advance(game: Game): Unit =
+      game.startNextTurn()

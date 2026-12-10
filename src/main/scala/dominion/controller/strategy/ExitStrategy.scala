@@ -1,11 +1,7 @@
 package dominion.controller.strategy
 
-class ExitStrategy(
-    printMessage: String => Unit
-) extends MenuStrategy {
+class ExitStrategy extends MenuStrategy {
 
-  override def execute(): Boolean = {
-    printMessage("Exiting Dominion...")
-    false
-  }
+  override def execute(): MenuResult =
+    MenuResult(continue = false, Some("Exiting Dominion..."))
 }

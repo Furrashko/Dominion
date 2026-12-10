@@ -2,7 +2,9 @@ package dominion.model
 
 import dominion.model.playset.PlaySetCatalog
 import dominion.model.table.{PlayTable, PlayTableFactory}
-import dominion.util.{Observable, PlaySet}
+import dominion.util.PlaySet
+import java.util.concurrent.atomic.{AtomicBoolean, AtomicInteger, AtomicReference}
+import scala.util.{Failure, Success, Try}
 
 sealed trait GameEvent
 final case class CurrentPlayerChanged(player: Player) extends GameEvent
@@ -25,12 +27,12 @@ private case class GameSnapshot(
   playersWithStartedTurn: Set[Int]
 )
 
-class Game(
+class Game private[model] (
   val players: Vector[Player],
   val gameMode: GameMode,
   val playSet: Option[PlaySet],
-  val playTable: PlayTable
-) extends Observable[GameEvent] {
+  private[model] val playTable: PlayTable
+) extends GameModel {
 
   def this(
     players: Vector[Player],
@@ -51,48 +53,50 @@ class Game(
   require(players.map(_.id).distinct.size == players.size,
     "Player IDs must be unique.")
 
-  private var currentPlayerIndex = 0
-  private var phase = TurnPhase.Action
-  private var ended = false
+  private val currentPlayerIndex = new AtomicInteger(0)
+  private val phase = new AtomicReference[TurnPhase](TurnPhase.Action)
+  private val ended = new AtomicBoolean(false)
+  private val playersWithStartedTurn = new AtomicReference[Set[Int]](Set(0))
 
-  private var playersWithStartedTurn: Set[Int] = Set(0)
+  private val past = new AtomicReference[List[GameSnapshot]](Nil)
+  private val future = new AtomicReference[List[GameSnapshot]](Nil)
+  private val bufferedEvents = new AtomicReference[Option[Vector[GameEvent]]](None)
 
-  private var past = List.empty[GameSnapshot]
-  private var future = List.empty[GameSnapshot]
-  private var bufferedEvents: Option[Vector[GameEvent]] = None
+  def supplyPiles: List[SupplyPile] =
+    playTable.allPiles.map(pile => SupplyPile(pile.card, pile.count))
 
-  def currentPlayer: Player = players(currentPlayerIndex)
-  def currentPhase: TurnPhase = phase
-  def isGameOver: Boolean = ended
-  def canUndo: Boolean = past.nonEmpty
-  def canRedo: Boolean = future.nonEmpty
+  def currentPlayer: Player = players(currentPlayerIndex.get())
+  def currentPhase: TurnPhase = phase.get()
+  def isGameOver: Boolean = ended.get()
+  def canUndo: Boolean = past.get().nonEmpty
+  def canRedo: Boolean = future.get().nonEmpty
 
   def currentScores: Map[Int, Int] =
     players.map(player => player.id -> player.victoryPoints).toMap
 
   private def ensureGameRunning(): Unit =
-    require(!ended, "The game has already ended")
+    require(!ended.get(), "The game has already ended")
 
   private def ensurePhase(expected: TurnPhase): Unit = {
     ensureGameRunning()
-    require(phase == expected, s"Action requires phase $expected")
+    require(phase.get() == expected, s"Action requires phase $expected")
   }
 
   private def snapshot: GameSnapshot =
     GameSnapshot(
-      currentPlayerIndex,
-      phase,
+      currentPlayerIndex.get(),
+      phase.get(),
       players.map(_.snapshot),
       playTable.snapshot,
-      ended,
-      playersWithStartedTurn
+      ended.get(),
+      playersWithStartedTurn.get()
     )
 
   private def restore(state: GameSnapshot): Unit = {
-    currentPlayerIndex = state.currentPlayerIndex
-    phase = state.phase
-    ended = state.ended
-    playersWithStartedTurn = state.playersWithStartedTurn
+    currentPlayerIndex.set(state.currentPlayerIndex)
+    phase.set(state.phase)
+    ended.set(state.ended)
+    playersWithStartedTurn.set(state.playersWithStartedTurn)
     players.zip(state.players).foreach { case (player, playerState) =>
       player.restore(playerState)
     }
@@ -100,32 +104,33 @@ class Game(
   }
 
   private def emit(event: GameEvent): Unit =
-    bufferedEvents match {
-      case Some(events) => bufferedEvents = Some(events :+ event)
+    bufferedEvents.get() match {
+      case Some(events) => bufferedEvents.set(Some(events :+ event))
       case None => notifyObservers(event)
     }
 
   private def execute[A](reason: String)(operation: => A): A = {
     ensureGameRunning()
     val before = snapshot
-    bufferedEvents = Some(Vector.empty)
+    bufferedEvents.set(Some(Vector.empty))
 
-    val result =
-      try {
-        val value = operation
-        checkGameEnd()
-        value
-      } catch {
-        case exception: Throwable =>
-          restore(before)
-          bufferedEvents = None
-          throw exception
-      }
+    val result = Try {
+      val value = operation
+      checkGameEnd()
+      value
+    } match {
+      case Success(value) => value
+      case Failure(exception) =>
+        restore(before)
+        bufferedEvents.set(None)
+        throw exception
+    }
 
-    val committedEvents = bufferedEvents.getOrElse(Vector.empty) :+ GameUpdated(reason)
-    past = before :: past
-    future = Nil
-    bufferedEvents = None
+    val committedEvents =
+      bufferedEvents.get().getOrElse(Vector.empty) :+ GameUpdated(reason)
+    past.set(before :: past.get())
+    future.set(Nil)
+    bufferedEvents.set(None)
     committedEvents.foreach(notifyObservers)
     result
   }
@@ -188,36 +193,39 @@ class Game(
   }
 
   def advancePhase(): Unit = execute("advance-phase") {
-    phase match {
-      case TurnPhase.Action =>
-        phase = TurnPhase.Buy
-        emit(TurnPhaseChanged(currentPlayer, phase))
+    phase.get().advance(this)
+  }
 
-      case TurnPhase.Buy =>
-        phase = TurnPhase.Cleanup
-        emit(TurnPhaseChanged(currentPlayer, phase))
+  private[model] def enterBuyPhase(): Unit = {
+    phase.set(TurnPhase.Buy)
+    emit(TurnPhaseChanged(currentPlayer, phase.get()))
+  }
 
-      case TurnPhase.Cleanup =>
-        currentPlayer.discardHand()
-        currentPlayer.discardPlayedCards()
+  private[model] def enterCleanupPhase(): Unit = {
+    phase.set(TurnPhase.Cleanup)
+    emit(TurnPhaseChanged(currentPlayer, phase.get()))
+  }
 
-        currentPlayerIndex = (currentPlayerIndex + 1) % players.size
-        phase = TurnPhase.Action
-        currentPlayer.resetTurnResources()
+  private[model] def startNextTurn(): Unit = {
+    currentPlayer.discardHand()
+    currentPlayer.discardPlayedCards()
 
-        val drawn =
-          if (playersWithStartedTurn.contains(currentPlayerIndex)) {
-            currentPlayer.drawCardsToHand(5)
-          } else {
-            playersWithStartedTurn += currentPlayerIndex
-            Nil
-          }
+    currentPlayerIndex.set((currentPlayerIndex.get() + 1) % players.size)
+    phase.set(TurnPhase.Action)
+    currentPlayer.resetTurnResources()
 
-        if (drawn.nonEmpty) emit(CardDrawn(currentPlayer, drawn))
-        emit(CurrentPlayerChanged(currentPlayer))
-        emit(TurnPhaseChanged(currentPlayer, phase))
-        emit(ResourcesChanged(currentPlayer))
-    }
+    val drawn =
+      if (playersWithStartedTurn.get().contains(currentPlayerIndex.get())) {
+        currentPlayer.drawCardsToHand(5)
+      } else {
+        playersWithStartedTurn.updateAndGet(_ + currentPlayerIndex.get())
+        Nil
+      }
+
+    if (drawn.nonEmpty) emit(CardDrawn(currentPlayer, drawn))
+    emit(CurrentPlayerChanged(currentPlayer))
+    emit(TurnPhaseChanged(currentPlayer, phase.get()))
+    emit(ResourcesChanged(currentPlayer))
   }
 
   /**
@@ -232,24 +240,24 @@ class Game(
     currentPlayer.discardHand()
     currentPlayer.discardPlayedCards()
 
-    currentPlayerIndex = (currentPlayerIndex + 1) % players.size
-    phase = TurnPhase.Action
+    currentPlayerIndex.set((currentPlayerIndex.get() + 1) % players.size)
+    phase.set(TurnPhase.Action)
     currentPlayer.resetTurnResources()
 
-    if (playersWithStartedTurn.contains(currentPlayerIndex)) {
+    if (playersWithStartedTurn.get().contains(currentPlayerIndex.get())) {
       currentPlayer.drawCardsToHand(5)
     } else {
-      playersWithStartedTurn += currentPlayerIndex
+      playersWithStartedTurn.updateAndGet(_ + currentPlayerIndex.get())
     }
 
-    past = before :: past
-    future = Nil
+    past.set(before :: past.get())
+    future.set(Nil)
     notifyObservers(CurrentPlayerChanged(currentPlayer))
   }
 
   private def checkGameEnd(): Unit = {
-    if (!ended && playTable.isGameOver) {
-      ended = true
+    if (!ended.get() && playTable.isGameOver) {
+      ended.set(true)
       val scores = currentScores
       val highestScore = scores.values.max
       val winners = scores.collect {
@@ -260,10 +268,10 @@ class Game(
   }
 
   def undo(): Boolean =
-    past match {
+    past.get() match {
       case previous :: remaining =>
-        future = snapshot :: future
-        past = remaining
+        future.updateAndGet(current => snapshot :: current)
+        past.set(remaining)
         restore(previous)
         notifyObservers(GameStateRestored)
         notifyObservers(GameUpdated("undo"))
@@ -272,10 +280,10 @@ class Game(
     }
 
   def redo(): Boolean =
-    future match {
+    future.get() match {
       case next :: remaining =>
-        past = snapshot :: past
-        future = remaining
+        past.updateAndGet(current => snapshot :: current)
+        future.set(remaining)
         restore(next)
         notifyObservers(GameStateRestored)
         notifyObservers(GameUpdated("redo"))

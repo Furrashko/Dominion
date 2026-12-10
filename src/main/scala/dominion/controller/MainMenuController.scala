@@ -1,10 +1,6 @@
 package dominion.controller
 
-import scala.annotation.tailrec
-
 import dominion.controller.strategy.*
-import dominion.model.Game
-import dominion.util.Observable
 
 enum MainMenuEvent {
   case ShowMenu
@@ -12,47 +8,41 @@ enum MainMenuEvent {
 }
 
 class MainMenuController(
-                          readInput: () => String,
-                          printMessage: String => Unit,
-                          startGame: Game => Unit
-                        ) extends Observable[MainMenuEvent] {
+  launcher: GameLauncher,
+  initGameUi: InitGameUi
+) extends MainMenuControllerApi {
 
   private val strategies: Map[String, MenuStrategy] = Map(
-    "0" -> new CheatModeStrategy(printMessage),
-    "1" -> new StandardGameStrategy(readInput, printMessage, startGame),
-    "help" -> new HelpStrategy(printMessage),
-    "exit" -> new ExitStrategy(printMessage)
+    "0" -> new CheatModeStrategy,
+    "1" -> new StandardGameStrategy(initGameUi, launcher),
+    "help" -> new HelpStrategy,
+    "exit" -> new ExitStrategy
   )
 
-  def run(): Unit = {
+  def showMenu(): Unit =
+    notifyObservers(MainMenuEvent.ShowMenu)
 
-    @tailrec
-    def loop(): Unit = {
-      notifyObservers(MainMenuEvent.ShowMenu)
+  /** Handles one menu line and returns true while the menu should continue. */
+  def handleInput(input: String): Boolean =
+    strategies.get(input) match {
+      case Some(strategy) =>
+        val result = strategy.execute()
+        result.message.foreach(message =>
+          notifyObservers(MainMenuEvent.ShowMessage(message)))
+        result.continue
 
-      Option(readInput()) match {
-        case None =>
-          notifyObservers(
-            MainMenuEvent.ShowMessage("Exiting Dominion...")
-          )
+      case None =>
+        val message =
+          if (input.isEmpty) "Empty Input"
+          else "Invalid/Unknown input"
 
-        case Some(input) =>
-          strategies.get(input) match {
-            case Some(strategy) =>
-              if (strategy.execute())
-                loop()
-
-            case None =>
-              val message =
-                if (input.isEmpty) "Empty Input"
-                else "Invalid/Unknown input"
-
-              notifyObservers(MainMenuEvent.ShowMessage(message))
-              loop()
-          }
-      }
+        notifyObservers(MainMenuEvent.ShowMessage(message))
+        true
     }
 
-    loop()
+  /** Handles console EOF and stops the menu. */
+  def handleEndOfInput(): Boolean = {
+    notifyObservers(MainMenuEvent.ShowMessage("Exiting Dominion..."))
+    false
   }
 }

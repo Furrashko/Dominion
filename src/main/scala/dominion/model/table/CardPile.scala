@@ -1,30 +1,29 @@
-
 package dominion.model.table
 
 import dominion.model.Card
+import java.util.concurrent.atomic.AtomicInteger
 
-final class CardPile(
+private[model] final class CardPile(
                       val card: Card,
                       initialAmount: Int
                     ) {
   require(initialAmount >= 0, "Initial amount cannot be negative")
 
-  private var amount: Int = initialAmount
+  private val amount = new AtomicInteger(initialAmount)
 
-  def count: Int = amount
+  def count: Int = amount.get()
 
-  def isEmpty: Boolean = amount == 0
+  def isEmpty: Boolean = amount.get() == 0
 
-  def take(): Option[Card] = {
+  def take(): Option[Card] =
     if (isEmpty) None
     else {
-      amount -= 1
+      amount.decrementAndGet()
       Some(card)
     }
-  }
 
   private[model] def restore(value: Int): Unit = {
     require(value >= 0, "Pile amount cannot be negative")
-    amount = value
+    amount.set(value)
   }
 }

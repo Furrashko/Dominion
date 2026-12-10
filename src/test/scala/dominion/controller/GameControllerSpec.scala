@@ -2,18 +2,13 @@
 package dominion.controller
 
 import dominion.model.*
-import dominion.util.{Observer, PlaySet}
+import dominion.util.{CollectingObserver, PlaySet}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class GameControllerSpec extends AnyWordSpec with Matchers {
 
-  private class TestObserver extends Observer[GameControllerEvent] {
-    var events = Vector.empty[GameControllerEvent]
-
-    override def update(event: GameControllerEvent): Unit =
-      events :+= event
-  }
+  private type TestObserver = CollectingObserver[GameControllerEvent]
 
   private def createGame(): Game = {
     val players = Vector(Player(1), Player(2))
@@ -22,11 +17,10 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
   private def createController(
                                 game: Game = createGame(),
-                                input: () => String = () => "quit",
                                 decisions: DecisionProvider = DecisionProvider.default
                               ): (GameController, TestObserver) = {
-    val controller = new GameController(game, input, decisions)
-    val observer = new TestObserver
+    val controller = new GameController(game, decisions)
+    val observer = new CollectingObserver[GameControllerEvent]
     controller.addObserver(observer)
     (controller, observer)
   }
@@ -389,14 +383,6 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       observer.events shouldBe empty
     }
 
-    "handle null commands" in {
-      val (controller, observer) = createController()
-
-      controller.execute(null) shouldBe true
-
-      observer.events shouldBe empty
-    }
-
     "handle commands case-insensitively" in {
       val game = createGame()
       val (controller, observer) = createController(game)
@@ -430,40 +416,12 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
       controller.execute("exit") shouldBe false
     }
 
-    "run and publish the initial view events" in {
-      val game = createGame()
-      val inputs = Iterator("quit")
-      val (controller, observer) =
-        createController(game, () => inputs.next())
-
-      controller.run()
-
-      observer.events.head shouldBe GameControllerEvent.ShowHelp
-      observer.events(1) shouldBe GameControllerEvent.ShowGame
-      observer.events.exists {
-        case GameControllerEvent.ShowPrompt(_) => true
-        case _ => false
-      } shouldBe true
-    }
-
-    "stop the input loop when input is null" in {
-      val (controller, observer) =
-        createController(input = () => null)
-
-      controller.run()
-
-      observer.events.count {
-        case GameControllerEvent.ShowPrompt(_) => true
-        case _ => false
-      } shouldBe 1
-    }
-
     "detach its game observer when closed" in {
       val game = createGame()
       val (controller, observer) = createController(game)
 
       controller.close()
-      observer.events = Vector.empty
+      observer.clear()
 
       game.advancePhase()
 
