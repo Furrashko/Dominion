@@ -1,6 +1,7 @@
 
 package dominion.controller
 
+import dominion.TuiInitGameUi
 import dominion.model.*
 import dominion.util.{CollectingObserver, PlaySet, TestConsole}
 import dominion.view.{MainMenuView, TuiMainMenuInput}
@@ -13,10 +14,11 @@ class MainMenuControllerSpec extends AnyWordSpec with Matchers {
 
   private def runController(
                              input: String,
-                             launcher: GameLauncher = GameLauncher.noop
+                             launcher: GameLauncher = GameLauncher.noop,
+                             initGameUi: InitGameUi = new TuiInitGameUi
                            ): (String, TestObserver) = {
     val observer = new CollectingObserver[MainMenuEvent]
-    val controller = new MainMenuController(launcher)
+    val controller = new MainMenuController(launcher, initGameUi)
     controller.addObserver(observer)
     val _ = new MainMenuView(controller)
 
@@ -28,10 +30,10 @@ class MainMenuControllerSpec extends AnyWordSpec with Matchers {
   }
 
   private def collectingLauncher(
-                                  games: java.util.concurrent.atomic.AtomicReference[Vector[Game]]
+                                  games: java.util.concurrent.atomic.AtomicReference[Vector[GameModel]]
                                 ): GameLauncher =
     new GameLauncher {
-      override def launch(game: Game): Unit =
+      override def launch(game: GameModel): Unit =
         games.updateAndGet(existing => existing :+ game)
     }
 
@@ -93,7 +95,7 @@ class MainMenuControllerSpec extends AnyWordSpec with Matchers {
 
     "start a standard game and pass it to the launcher" in {
       val startedGames =
-        new java.util.concurrent.atomic.AtomicReference(Vector.empty[Game])
+        new java.util.concurrent.atomic.AtomicReference(Vector.empty[GameModel])
 
       runController("1\n4\n0\nexit\n", collectingLauncher(startedGames))
 
@@ -106,7 +108,7 @@ class MainMenuControllerSpec extends AnyWordSpec with Matchers {
 
     "return to the menu when standard game initialization is cancelled at player count" in {
       val startedGames =
-        new java.util.concurrent.atomic.AtomicReference(Vector.empty[Game])
+        new java.util.concurrent.atomic.AtomicReference(Vector.empty[GameModel])
 
       runController("1\n", collectingLauncher(startedGames))
 
@@ -115,7 +117,7 @@ class MainMenuControllerSpec extends AnyWordSpec with Matchers {
 
     "return to the menu when standard game initialization is cancelled at playset selection" in {
       val startedGames =
-        new java.util.concurrent.atomic.AtomicReference(Vector.empty[Game])
+        new java.util.concurrent.atomic.AtomicReference(Vector.empty[GameModel])
 
       runController("1\n2\n", collectingLauncher(startedGames))
 

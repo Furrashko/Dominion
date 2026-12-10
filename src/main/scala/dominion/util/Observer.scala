@@ -19,6 +19,6 @@ trait Observable[T] {
   def removeObserver(observer: Observer[T]): Unit =
     registeredObservers.remove(observer)
 
-  def notifyObservers(value: T): Unit =
+  protected def notifyObservers(value: T): Unit =
     registeredObservers.forEach(_.update(value))
 }

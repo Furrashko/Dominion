@@ -1,6 +1,6 @@
 package dominion.view
 
-import dominion.controller.{GameController, GameControllerEvent}
+import dominion.controller.{GameControllerApi, GameControllerEvent}
 import dominion.model.*
 import dominion.model.table.CardPile
 import dominion.util.Observer
@@ -8,7 +8,7 @@ import scala.annotation.tailrec
 import scala.io.StdIn.readLine
 
 /** TUI view: observes controller events and handles interactive card decisions. */
-final class GameView(controller: GameController)
+final class GameView(controller: GameControllerApi)
     extends Observer[GameControllerEvent] with DecisionProvider {
 
   controller.addObserver(this)
@@ -147,7 +147,7 @@ object GameView {
       |
       |Handkarten sind mit 1-basierten Indizes nummeriert.""".stripMargin
 
-  def render(game: Game): String = {
+  def render(game: GameModel): String = {
     val player = game.currentPlayer
     val hand = player.handCards.zipWithIndex.map { case (card, index) =>
       f"${index + 1}%2d. ${card.name}%-14s Kosten: ${card.cost}%2d"
@@ -183,7 +183,7 @@ object GameView {
     board + endStatus + "\n" + renderSupply(game)
   }
 
-  def renderSupply(game: Game): String = {
+  def renderSupply(game: GameModel): String = {
     val piles = game.playTable.allPiles.filterNot(_.isEmpty)
     val actions = piles.filter(_.card.isInstanceOf[ActionCard])
     val treasures = piles.filter(_.card.isInstanceOf[TreasureCard])

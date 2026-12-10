@@ -1,11 +1,11 @@
 package dominion.view
 
-import dominion.controller.MainMenuController
+import dominion.controller.MainMenuControllerApi
 import scala.annotation.tailrec
 import scala.io.StdIn.readLine
 
 /** Reads main-menu commands from the console and forwards them to the controller. */
-final class TuiMainMenuInput(controller: MainMenuController) extends Runnable:
+final class TuiMainMenuInput(controller: MainMenuControllerApi) extends Runnable:
 
   override def run(): Unit = {
     @tailrec

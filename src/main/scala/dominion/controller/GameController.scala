@@ -1,7 +1,7 @@
 package dominion.controller
 
 import dominion.model.*
-import dominion.util.{Observable, Observer}
+import dominion.util.Observer
 import java.util.concurrent.atomic.AtomicReference
 import scala.util.{Failure, Success, Try}
 
@@ -20,9 +20,9 @@ object GameControllerEvent {
  * Game events are forwarded so the view only needs to observe this controller.
  */
 final class GameController(
-  val game: Game,
+  val game: GameModel,
   decisions: DecisionProvider = DecisionProvider.default
-) extends Observable[GameControllerEvent] {
+) extends GameControllerApi {
 
   private val decisionProvider =
     new AtomicReference[DecisionProvider](decisions)

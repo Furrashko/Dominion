@@ -2,13 +2,13 @@ package dominion.controller
 
 import dominion.model.*
 import dominion.model.playset.PlaySetCatalog
-import dominion.util.{Observable, PlaySet}
+import dominion.util.PlaySet
 
 enum InitGameEvent {
   case ShowPlayerCountPrompt
   case PlayerCountSelected(count: Int)
   case ShowPlaySetSelection
-  case ShowPlaySets
+  case ShowPlaySets(playSets: Vector[PlaySet])
   case PlaySetSelected(playSet: PlaySet)
   case InvalidInput(min: Int, max: Int)
   case InvalidPlaySetInput(validIds: Vector[Int])
@@ -19,7 +19,7 @@ object InitGameController {
     input.toIntOption.filter(number => number >= min && number <= max)
 }
 
-class InitGameController extends Observable[InitGameEvent] {
+class InitGameController extends InitGameControllerApi {
 
   def requestPlayerCount(): Unit =
     notifyObservers(InitGameEvent.ShowPlayerCountPrompt)
@@ -30,7 +30,7 @@ class InitGameController extends Observable[InitGameEvent] {
       case some @ Some(count) =>
         notifyObservers(InitGameEvent.PlayerCountSelected(count))
         notifyObservers(InitGameEvent.ShowPlaySetSelection)
-        notifyObservers(InitGameEvent.ShowPlaySets)
+        notifyObservers(InitGameEvent.ShowPlaySets(PlaySetCatalog.availablePlaySets))
         some
 
       case None =>
@@ -39,7 +39,7 @@ class InitGameController extends Observable[InitGameEvent] {
     }
 
   /** Accepts one PlaySet line and creates the game when the selection is valid. */
-  def submitPlaySet(input: String, playerCount: Int): Option[Game] = {
+  def submitPlaySet(input: String, playerCount: Int): Option[GameModel] = {
     val available = PlaySetCatalog.availablePlaySets
     val validIds = available.map(_.id)
 
@@ -55,6 +55,10 @@ class InitGameController extends Observable[InitGameEvent] {
     }
   }
 
-  def createGame(playerCount: Int, gameMode: GameMode, playSet: Option[PlaySet]): Game =
+  def createGame(
+    playerCount: Int,
+    gameMode: GameMode,
+    playSet: Option[PlaySet]
+  ): GameModel =
     GameFactory.create(playerCount, gameMode, playSet)
 }

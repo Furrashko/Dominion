@@ -1,7 +1,7 @@
 
 package dominion.view
 
-import dominion.controller.{GameLauncher, MainMenuController, MainMenuEvent}
+import dominion.controller.{GameLauncher, InitGameUi, MainMenuController, MainMenuEvent}
 import dominion.util.TestConsole
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -9,7 +9,7 @@ import org.scalatest.wordspec.AnyWordSpec
 class MainMenuViewSpec extends AnyWordSpec with Matchers {
 
   private def createView(): MainMenuView =
-    new MainMenuView(new MainMenuController(GameLauncher.noop))
+    new MainMenuView(new MainMenuController(GameLauncher.noop, InitGameUi.noop))
 
   private def update(event: MainMenuEvent): String = {
     val view = createView()

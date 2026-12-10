@@ -1,10 +1,9 @@
 package dominion.view
 
-import dominion.controller.{InitGameController, InitGameEvent}
-import dominion.model.playset.PlaySetCatalog
-import dominion.util.Observer
+import dominion.controller.{InitGameControllerApi, InitGameEvent}
+import dominion.util.{Observer, PlaySet}
 
-class InitGameView(controller: InitGameController) extends Observer[InitGameEvent] {
+class InitGameView(controller: InitGameControllerApi) extends Observer[InitGameEvent] {
 
   controller.addObserver(this)
 
@@ -15,8 +14,8 @@ class InitGameView(controller: InitGameController) extends Observer[InitGameEven
       println(s"Number of Players selected: $count\n")
     case InitGameEvent.ShowPlaySetSelection =>
       println("Select Playset:")
-    case InitGameEvent.ShowPlaySets =>
-      showPlaySets()
+    case InitGameEvent.ShowPlaySets(playSets) =>
+      showPlaySets(playSets)
     case InitGameEvent.PlaySetSelected(playSet) =>
       println(s"Playset selected: ${playSet.displayName}\n")
     case InitGameEvent.InvalidInput(min, max) =>
@@ -26,9 +25,7 @@ class InitGameView(controller: InitGameController) extends Observer[InitGameEven
       println(s"Invalid PlaySet. Available PlaySet IDs: $allowed\n")
   }
 
-  private def showPlaySets(): Unit = {
-    val available = PlaySetCatalog.availablePlaySets
-    if (available.isEmpty) println("No complete PlaySets are currently available.")
-    else available.foreach(playSet => println(s"${playSet.id}: ${playSet.displayName}"))
-  }
+  private def showPlaySets(playSets: Vector[PlaySet]): Unit =
+    if (playSets.isEmpty) println("No complete PlaySets are currently available.")
+    else playSets.foreach(playSet => println(s"${playSet.id}: ${playSet.displayName}"))
 }

@@ -2,7 +2,7 @@ package dominion.model
 
 import dominion.model.playset.PlaySetCatalog
 import dominion.model.table.{PlayTable, PlayTableFactory}
-import dominion.util.{Observable, PlaySet}
+import dominion.util.PlaySet
 import java.util.concurrent.atomic.{AtomicBoolean, AtomicInteger, AtomicReference}
 import scala.util.{Failure, Success, Try}
 
@@ -32,7 +32,7 @@ class Game(
   val gameMode: GameMode,
   val playSet: Option[PlaySet],
   val playTable: PlayTable
-) extends Observable[GameEvent] {
+) extends GameModel {
 
   def this(
     players: Vector[Player],

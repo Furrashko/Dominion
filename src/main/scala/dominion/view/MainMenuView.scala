@@ -1,9 +1,9 @@
 package dominion.view
 
-import dominion.controller.{MainMenuController, MainMenuEvent}
+import dominion.controller.{MainMenuControllerApi, MainMenuEvent}
 import dominion.util.Observer
 
-class MainMenuView(controller: MainMenuController) extends Observer[MainMenuEvent] {
+class MainMenuView(controller: MainMenuControllerApi) extends Observer[MainMenuEvent] {
 
   controller.addObserver(this)
 

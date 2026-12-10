@@ -12,7 +12,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
 
   private type TestObserver = CollectingObserver[InitGameEvent]
 
-  private def runController(input: String): (Option[Game], TestObserver) = {
+  private def runController(input: String): (Option[GameModel], TestObserver) = {
     val instance = new InitGameController
     val observer = new CollectingObserver[InitGameEvent]
     instance.addObserver(observer)
@@ -233,7 +233,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
         InitGameEvent.ShowPlayerCountPrompt,
         InitGameEvent.PlayerCountSelected(2),
         InitGameEvent.ShowPlaySetSelection,
-        InitGameEvent.ShowPlaySets
+        InitGameEvent.ShowPlaySets(PlaySetCatalog.availablePlaySets)
       )
     }
 
@@ -260,7 +260,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
       result shouldBe None
 
       observer.events should contain(
-        InitGameEvent.ShowPlaySets
+        InitGameEvent.ShowPlaySets(PlaySetCatalog.availablePlaySets)
       )
 
       observer.events should not contain

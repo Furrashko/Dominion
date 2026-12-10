@@ -33,7 +33,7 @@ class InitGameViewSpec extends AnyWordSpec with Matchers {
     }
 
     "show only available PlaySets" in {
-      outputFor(InitGameEvent.ShowPlaySets) shouldBe
+      outputFor(InitGameEvent.ShowPlaySets(PlaySetCatalog.availablePlaySets)) shouldBe
         PlaySetCatalog.availablePlaySets.map { playSet =>
           s"${playSet.id}: ${playSet.displayName}"
         }
@@ -66,8 +66,8 @@ class InitGameViewSpec extends AnyWordSpec with Matchers {
     }
 
     "show a message when no complete PlaySets are available" in {
-      PlaySetCatalog.availablePlaySets.nonEmpty shouldBe true
-      outputFor(InitGameEvent.ShowPlaySets).nonEmpty shouldBe true
+      outputFor(InitGameEvent.ShowPlaySets(Vector.empty)) shouldBe
+        Vector("No complete PlaySets are currently available.")
     }
   }
 }

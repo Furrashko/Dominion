@@ -1,6 +1,6 @@
 package dominion.view
 
-import dominion.controller.GameController
+import dominion.controller.GameControllerApi
 import scala.annotation.tailrec
 import scala.io.StdIn.readLine
 
@@ -10,7 +10,7 @@ import scala.io.StdIn.readLine
  * The controller owns no input loop, so a GUI can be attached to the same
  * controller without competing for stdin.
  */
-final class TuiGameInput(controller: GameController) extends Runnable:
+final class TuiGameInput(controller: GameControllerApi) extends Runnable:
 
   override def run(): Unit = {
     controller.showInitialState()

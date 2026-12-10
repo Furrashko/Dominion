@@ -1,18 +1,14 @@
 package dominion.controller.strategy
 
-import dominion.controller.{GameLauncher, InitGameController}
-import dominion.view.{InitGameView, TuiInitGameInput}
+import dominion.controller.{GameLauncher, InitGameUi}
 
 class StandardGameStrategy(
-                            launcher: GameLauncher
-                          ) extends MenuStrategy {
+  initGameUi: InitGameUi,
+  launcher: GameLauncher
+) extends MenuStrategy {
 
   override def execute(): MenuResult = {
-    val initController = new InitGameController
-    val _ = new InitGameView(initController)
-
-    new TuiInitGameInput(initController).run().foreach(launcher.launch)
-
+    initGameUi.configure().foreach(launcher.launch)
     MenuResult(continue = true)
   }
 }

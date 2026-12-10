@@ -1,7 +1,6 @@
 package dominion.controller
 
 import dominion.controller.strategy.*
-import dominion.util.Observable
 
 enum MainMenuEvent {
   case ShowMenu
@@ -9,12 +8,13 @@ enum MainMenuEvent {
 }
 
 class MainMenuController(
-                          launcher: GameLauncher
-                        ) extends Observable[MainMenuEvent] {
+  launcher: GameLauncher,
+  initGameUi: InitGameUi
+) extends MainMenuControllerApi {
 
   private val strategies: Map[String, MenuStrategy] = Map(
     "0" -> new CheatModeStrategy,
-    "1" -> new StandardGameStrategy(launcher),
+    "1" -> new StandardGameStrategy(initGameUi, launcher),
     "help" -> new HelpStrategy,
     "exit" -> new ExitStrategy
   )

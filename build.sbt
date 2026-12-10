@@ -8,6 +8,8 @@ libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.14" % "test"
 // minimum runtime. Newer ScalaFX 27 builds require Java 25 (class file 69).
 libraryDependencies += "org.scalafx" %% "scalafx" % "21.0.0-R32"
 
+libraryDependencies += "org.scalamock" %% "scalamock-scalatest" % "7.6.3" % Test
+
 // Avoids JavaFX double-initialization issues when running via sbt
 fork := true
 
