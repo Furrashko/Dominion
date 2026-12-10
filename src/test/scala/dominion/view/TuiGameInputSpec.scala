@@ -1,3 +1,4 @@
+
 package dominion.view
 
 import dominion.controller.{GameController, GameControllerEvent}
@@ -29,32 +30,37 @@ class TuiGameInputSpec extends AnyWordSpec with Matchers {
     "publish the initial view state and execute commands until quit" in {
       val (controller, observer) = createController()
 
-      TestConsole.withInput("status\nquit\n")(new TuiGameInput(controller).run())
+      TestConsole.withInput("status\nquit\n") {
+        new TuiGameInput(controller).run()
+      }
 
-      observer.events.head shouldBe GameControllerEvent.ShowInitialState
-      observer.events(1) shouldBe GameControllerEvent.ShowGame
-      observer.events.count(_ == GameControllerEvent.ShowGame) shouldBe 2
-      observer.events.count {
-        case GameControllerEvent.ShowPrompt(_) => true
-        case _ => false
-      } shouldBe 2
+      observer.events shouldBe List(
+        GameControllerEvent.ShowInitialState,
+        GameControllerEvent.ShowPrompt("1/Action >"),
+        GameControllerEvent.ShowGame,
+        GameControllerEvent.ShowPrompt("1/Action >")
+      )
     }
 
     "stop the input loop when input reaches EOF" in {
       val (controller, observer) = createController()
 
-      TestConsole.withInput("")(new TuiGameInput(controller).run())
+      TestConsole.withInput("") {
+        new TuiGameInput(controller).run()
+      }
 
-      observer.events.count {
-        case GameControllerEvent.ShowPrompt(_) => true
-        case _ => false
-      } shouldBe 1
+      observer.events shouldBe List(
+        GameControllerEvent.ShowInitialState,
+        GameControllerEvent.ShowPrompt("1/Action >")
+      )
     }
 
     "forward commands to the controller" in {
       val (controller, _) = createController()
 
-      TestConsole.withInput("phase\nquit\n")(new TuiGameInput(controller).run())
+      TestConsole.withInput("phase\nquit\n") {
+        new TuiGameInput(controller).run()
+      }
 
       controller.game.currentPhase shouldBe TurnPhase.Buy
     }
