@@ -6,7 +6,7 @@ import dominion.util.PlaySet
 
 import scala.util.Random
 
-object GameFactory {
+private[dominion] object GameFactory {
 
   def create(
     playerCount: Int,

@@ -1,6 +1,6 @@
 package dominion
 
-import dominion.controller.GameControllerApi
+import dominion.controller.GameCommandControllerApi
 import dominion.model.*
 import dominion.util.{GameGui, PlaySet, TestConsole}
 import org.scalatest.matchers.should.Matchers
@@ -9,34 +9,30 @@ import java.io.{IOException, Reader}
 import java.util.concurrent.atomic.{AtomicInteger, AtomicReference}
 import scala.Console
 
-class GameSessionSpec extends AnyWordSpec with Matchers {
+class GameSessionSpec extends AnyWordSpec with Matchers:
 
-  private final class TestGameGui extends GameGui {
+  private final class TestGameGui extends GameGui:
     private val controllers =
-      new AtomicReference(Vector.empty[GameControllerApi])
+      new AtomicReference(Vector.empty[GameCommandControllerApi])
     private val closeCount = new AtomicInteger(0)
 
     override def open(
-      controller: GameControllerApi,
+      controller: GameCommandControllerApi,
       interactiveDecisions: DecisionProvider
-    ): Unit = {
+    ): Unit =
       controller.setDecisionProvider(interactiveDecisions)
       controllers.updateAndGet(existing => existing :+ controller)
-    }
 
     override def close(): Unit =
       closeCount.incrementAndGet()
 
-    def openedControllers: Vector[GameControllerApi] = controllers.get()
+    def openedControllers: Vector[GameCommandControllerApi] = controllers.get()
     def closes: Int = closeCount.get()
-  }
 
-  private final class FailingReader extends Reader {
+  private final class FailingReader extends Reader:
     override def read(buffer: Array[Char], offset: Int, length: Int): Int =
       throw new IOException("read failed")
-
     override def close(): Unit = ()
-  }
 
   private def createGame(): Game =
     new Game(
@@ -46,10 +42,8 @@ class GameSessionSpec extends AnyWordSpec with Matchers {
     )
 
   "GameSession" should {
-
-    "launch a TUI game and render its initial state" in {
+    "launch a game and delegate all initial output to its view" in {
       val gui = new TestGameGui
-
       val (_, output) = TestConsole.capture {
         TestConsole.withInput("quit\n") {
           new GameSession(gui).launch(createGame())
@@ -64,9 +58,8 @@ class GameSessionSpec extends AnyWordSpec with Matchers {
       gui.closes shouldBe 1
     }
 
-    "clean up the TUI and GUI when input fails" in {
+    "clean up even when the input loop fails" in {
       val gui = new TestGameGui
-
       val (error, _) = TestConsole.capture {
         Console.withIn(new FailingReader) {
           intercept[IOException] {
@@ -80,4 +73,3 @@ class GameSessionSpec extends AnyWordSpec with Matchers {
       gui.closes shouldBe 1
     }
   }
-}

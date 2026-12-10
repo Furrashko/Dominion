@@ -2,7 +2,6 @@ package dominion.view
 
 import dominion.controller.{GameControllerApi, GameControllerEvent}
 import dominion.model.*
-import dominion.model.table.CardPile
 import dominion.util.Observer
 import scala.annotation.tailrec
 import scala.io.StdIn.readLine
@@ -18,6 +17,10 @@ final class GameView(controller: GameControllerApi)
 
   override def update(event: GameControllerEvent): Unit = event match {
     case GameControllerEvent.ShowGame => render()
+    case GameControllerEvent.ShowInitialState =>
+      println(GameView.sessionInfo(controller.game))
+      showHelp()
+      render()
     case GameControllerEvent.ShowHelp => showHelp()
     case GameControllerEvent.ShowPrompt(message) => println(message)
     case GameControllerEvent.ShowMessage(message) => println(message)
@@ -147,6 +150,12 @@ object GameView {
       |
       |Handkarten sind mit 1-basierten Indizes nummeriert.""".stripMargin
 
+  def sessionInfo(game: GameModel): String =
+    s"""Game successfully initialized.
+       |Players: ${game.players.size}
+       |Game Mode: ${game.gameMode}
+       |PlaySet: ${game.playSet.map(_.displayName).getOrElse("Custom")}""".stripMargin
+
   def render(game: GameModel): String = {
     val player = game.currentPlayer
     val hand = player.handCards.zipWithIndex.map { case (card, index) =>
@@ -184,7 +193,7 @@ object GameView {
   }
 
   def renderSupply(game: GameModel): String = {
-    val piles = game.playTable.allPiles.filterNot(_.isEmpty)
+    val piles = game.supplyPiles.filter(_.count > 0)
     val actions = piles.filter(_.card.isInstanceOf[ActionCard])
     val treasures = piles.filter(_.card.isInstanceOf[TreasureCard])
     val victories = piles.filter(_.card.isInstanceOf[VictoryCard])
@@ -207,7 +216,7 @@ object GameView {
     s"$header\n$body\n${"=" * header.length}"
   }
 
-  private def renderSection(title: String, piles: List[CardPile]): String =
+  private def renderSection(title: String, piles: List[SupplyPile]): String =
     if (piles.isEmpty) ""
     else {
       val rows = piles.sortBy(pile => (pile.card.cost, pile.card.name)).map { pile =>

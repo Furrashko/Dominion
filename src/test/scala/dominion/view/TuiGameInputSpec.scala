@@ -31,7 +31,7 @@ class TuiGameInputSpec extends AnyWordSpec with Matchers {
 
       TestConsole.withInput("status\nquit\n")(new TuiGameInput(controller).run())
 
-      observer.events.head shouldBe GameControllerEvent.ShowHelp
+      observer.events.head shouldBe GameControllerEvent.ShowInitialState
       observer.events(1) shouldBe GameControllerEvent.ShowGame
       observer.events.count(_ == GameControllerEvent.ShowGame) shouldBe 2
       observer.events.count {

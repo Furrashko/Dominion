@@ -1,7 +1,6 @@
 package dominion.controller
 
 import dominion.model.*
-import dominion.model.playset.PlaySetCatalog
 import dominion.util.PlaySet
 
 enum InitGameEvent {
@@ -19,7 +18,9 @@ object InitGameController {
     input.toIntOption.filter(number => number >= min && number <= max)
 }
 
-class InitGameController extends InitGameControllerApi {
+class InitGameController(
+  setup: GameSetupPort = GameSetupPort.default
+) extends InitGameControllerApi {
 
   def requestPlayerCount(): Unit =
     notifyObservers(InitGameEvent.ShowPlayerCountPrompt)
@@ -30,7 +31,7 @@ class InitGameController extends InitGameControllerApi {
       case some @ Some(count) =>
         notifyObservers(InitGameEvent.PlayerCountSelected(count))
         notifyObservers(InitGameEvent.ShowPlaySetSelection)
-        notifyObservers(InitGameEvent.ShowPlaySets(PlaySetCatalog.availablePlaySets))
+        notifyObservers(InitGameEvent.ShowPlaySets(setup.availablePlaySets))
         some
 
       case None =>
@@ -40,7 +41,7 @@ class InitGameController extends InitGameControllerApi {
 
   /** Accepts one PlaySet line and creates the game when the selection is valid. */
   def submitPlaySet(input: String, playerCount: Int): Option[GameModel] = {
-    val available = PlaySetCatalog.availablePlaySets
+    val available = setup.availablePlaySets
     val validIds = available.map(_.id)
 
     input.toIntOption.flatMap(id => available.find(_.id == id)) match {
@@ -60,5 +61,5 @@ class InitGameController extends InitGameControllerApi {
     gameMode: GameMode,
     playSet: Option[PlaySet]
   ): GameModel =
-    GameFactory.create(playerCount, gameMode, playSet)
+    setup.createGame(playerCount, gameMode, playSet)
 }

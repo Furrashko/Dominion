@@ -2,7 +2,7 @@ package dominion.view
 
 // $COVERAGE-OFF$
 import javafx.event.ActionEvent
-import dominion.controller.{GameControllerApi, GameControllerEvent}
+import dominion.controller.{GameCommandControllerApi, GameControllerEvent}
 import dominion.model.*
 import dominion.util.Observer
 import scalafx.Includes.*
@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.{AtomicBoolean, AtomicReference}
  * ScalaFX observer for the game. It sends commands through the same
  * GameController as the TUI and marshals every update onto the FX thread.
  */
-final class GameGuiView(controller: GameControllerApi)
+final class GameGuiView(controller: GameCommandControllerApi)
     extends Observer[GameControllerEvent]:
 
   controller.addObserver(this)
@@ -102,6 +102,13 @@ final class GameGuiView(controller: GameControllerApi)
     Platform.runLater {
       if (!closed.get()) {
         event match {
+          case GameControllerEvent.ShowInitialState =>
+            setOutput(
+              GameView.sessionInfo(controller.game) + "\n" +
+                GameView.helpText + "\n" +
+                GameView.render(controller.game)
+            )
+
           case GameControllerEvent.ShowGame =>
             setOutput(GameView.render(controller.game))
 

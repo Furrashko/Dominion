@@ -9,6 +9,7 @@ import scala.util.{Failure, Success, Try}
 sealed trait GameControllerEvent
 object GameControllerEvent {
   case object ShowGame extends GameControllerEvent
+  case object ShowInitialState extends GameControllerEvent
   case object ShowHelp extends GameControllerEvent
   final case class ShowPrompt(message: String) extends GameControllerEvent
   final case class ShowMessage(message: String) extends GameControllerEvent
@@ -22,7 +23,7 @@ object GameControllerEvent {
 final class GameController(
   val game: GameModel,
   decisions: DecisionProvider = DecisionProvider.default
-) extends GameControllerApi {
+) extends GameCommandControllerApi {
 
   private val decisionProvider =
     new AtomicReference[DecisionProvider](decisions)
@@ -137,10 +138,8 @@ final class GameController(
   }
 
   /** Emits the initial view state once a view is attached. */
-  def showInitialState(): Unit = {
-    notifyObservers(GameControllerEvent.ShowHelp)
-    notifyObservers(GameControllerEvent.ShowGame)
-  }
+  def showInitialState(): Unit =
+    notifyObservers(GameControllerEvent.ShowInitialState)
 
   /** Emits the current prompt. Input handling lives in the view layer. */
   def showPrompt(): Unit =

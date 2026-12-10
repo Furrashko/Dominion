@@ -1,7 +1,7 @@
 package dominion.view
 
 // $COVERAGE-OFF$
-import dominion.controller.GameControllerApi
+import dominion.controller.GameCommandControllerApi
 import dominion.model.DecisionProvider
 import dominion.util.GameGui
 import scalafx.application.Platform
@@ -13,7 +13,7 @@ final class ScalaFxGameGui extends GameGui:
   private val view = new AtomicReference[Option[GameGuiView]](None)
 
   override def open(
-    controller: GameControllerApi,
+    controller: GameCommandControllerApi,
     interactiveDecisions: DecisionProvider
   ): Unit = {
     ScalaFxGameGui.startPlatform()

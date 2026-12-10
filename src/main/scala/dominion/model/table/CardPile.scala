@@ -3,7 +3,7 @@ package dominion.model.table
 import dominion.model.Card
 import java.util.concurrent.atomic.AtomicInteger
 
-final class CardPile(
+private[model] final class CardPile(
                       val card: Card,
                       initialAmount: Int
                     ) {

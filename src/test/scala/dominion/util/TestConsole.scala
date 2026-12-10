@@ -1,7 +1,6 @@
 package dominion.util
 
 import java.io.{ByteArrayOutputStream, PrintStream, StringReader}
-
 import scala.Console
 
 /** Test helpers for code that reads from stdin and writes to stdout directly. */

@@ -1,6 +1,5 @@
 package dominion.model
 
-import dominion.model.table.PlayTable
 import dominion.util.{Observable, PlaySet}
 
 /**
@@ -14,7 +13,7 @@ trait GameModel extends Observable[GameEvent]:
   def players: Vector[Player]
   def gameMode: GameMode
   def playSet: Option[PlaySet]
-  def playTable: PlayTable
+  def supplyPiles: List[SupplyPile]
 
   def currentPlayer: Player
   def currentPhase: TurnPhase

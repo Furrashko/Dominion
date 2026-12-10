@@ -27,11 +27,11 @@ private case class GameSnapshot(
   playersWithStartedTurn: Set[Int]
 )
 
-class Game(
+class Game private[model] (
   val players: Vector[Player],
   val gameMode: GameMode,
   val playSet: Option[PlaySet],
-  val playTable: PlayTable
+  private[model] val playTable: PlayTable
 ) extends GameModel {
 
   def this(
@@ -61,6 +61,9 @@ class Game(
   private val past = new AtomicReference[List[GameSnapshot]](Nil)
   private val future = new AtomicReference[List[GameSnapshot]](Nil)
   private val bufferedEvents = new AtomicReference[Option[Vector[GameEvent]]](None)
+
+  def supplyPiles: List[SupplyPile] =
+    playTable.allPiles.map(pile => SupplyPile(pile.card, pile.count))
 
   def currentPlayer: Player = players(currentPlayerIndex.get())
   def currentPhase: TurnPhase = phase.get()

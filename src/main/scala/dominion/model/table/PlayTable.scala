@@ -8,7 +8,7 @@ import dominion.model.*
  * PlaySet composition is deliberately not defined here. Use PlayTableFactory
  * with a validated PlaySetDefinition to create a table.
  */
-final class PlayTable(initialPiles: List[(Card, Int)]) {
+private[model] final class PlayTable(initialPiles: List[(Card, Int)]) {
 
   private val piles: Map[String, CardPile] =
     initialPiles.map { case (card, amount) =>

@@ -378,59 +378,48 @@ class GameViewSpec extends AnyWordSpec with Matchers {
       rendered should include("Siegpunktkarten")
     }
 
-    "render the empty supply message" in {
-      val game = new Game(
-        Vector(Player(1), Player(2)),
-        GameMode.StandardDeck,
-        None,
-        new dominion.model.table.PlayTable(Nil)
-      )
+    "render supply through the public model interface" in {
+      val game = createGame()
+      val rendered = GameView.renderSupply(game)
 
-      GameView.renderSupply(game) should include(
-        "Keine Karten mehr im Vorrat."
-      )
+      rendered should include("Province")
+      rendered should include("Copper")
+      rendered should include("Aktionskarten")
     }
 
     "render the final score and winner when the game is over" in {
-      val table = new dominion.model.table.PlayTable(
-        List((BasicCards.province, 0), (BasicCards.copper, 10))
-      )
-      val game = new Game(
-        Vector(Player(1), Player(2)),
-        GameMode.StandardDeck,
-        None,
-        table
-      )
+      val game = createGame()
       game.players.head.addCardToHand(BasicCards.estate)
       game.advancePhase()
+      game.currentPlayer.addMoney(64)
+      game.currentPlayer.addBuys(7)
+      (1 to 8).foreach(_ => game.buyCard("Province"))
 
       val winnerLine = GameView.render(game)
         .linesIterator.find(_.contains("SPIEL BEENDET")).get
 
       game.isGameOver shouldBe true
       winnerLine should include("Spieler 1")
-      winnerLine should include("1 VP")
+      winnerLine should include(s"${game.players.head.victoryPoints} VP")
     }
 
     "render every winner when the scores are tied" in {
-      val table = new dominion.model.table.PlayTable(
-        List((BasicCards.province, 0), (BasicCards.copper, 10))
-      )
-      val game = new Game(
-        Vector(Player(1), Player(2)),
-        GameMode.StandardDeck,
-        None,
-        table
-      )
+      val game = createGame()
       game.players.foreach(_.addCardToHand(BasicCards.estate))
+      game.players(1).addCardsToDeck(List.fill(8)(BasicCards.province))
       game.advancePhase()
+      game.currentPlayer.addMoney(64)
+      game.currentPlayer.addBuys(7)
+      (1 to 8).foreach(_ => game.buyCard("Province"))
 
       val winnerLine = GameView.render(game)
         .linesIterator.find(_.contains("SPIEL BEENDET")).get
 
+      game.isGameOver shouldBe true
+      game.players.head.victoryPoints shouldBe game.players(1).victoryPoints
       winnerLine should include("Spieler 1")
       winnerLine should include("Spieler 2")
-      winnerLine should include("1 VP")
+      winnerLine should include(s"${game.players.head.victoryPoints} VP")
     }
   }
 }

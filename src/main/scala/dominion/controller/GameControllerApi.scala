@@ -3,11 +3,10 @@ package dominion.controller
 import dominion.model.{DecisionProvider, GameModel}
 import dominion.util.Observable
 
-/** Public API of the game controller component. */
+/** Core game-controller API shared by all presentation clients. */
 trait GameControllerApi extends Observable[GameControllerEvent]:
 
   def game: GameModel
-
   def setDecisionProvider(provider: DecisionProvider): Unit
 
   def playHandCard(index: Int): Unit
@@ -17,8 +16,4 @@ trait GameControllerApi extends Observable[GameControllerEvent]:
   def advancePhase(): Unit
   def undo(): Boolean
   def redo(): Boolean
-
-  def execute(command: String): Boolean
-  def showInitialState(): Unit
-  def showPrompt(): Unit
   def close(): Unit
