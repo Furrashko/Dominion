@@ -20,9 +20,9 @@ class ComponentBoundarySpec extends AnyWordSpec with Matchers with MockFactory:
   "TuiGameInput" should {
     "interact through the command-controller API" in {
       val controller = mock[GameCommandControllerApi]
-      (controller.showInitialState _).expects().once()
-      (controller.showPrompt _).expects().once()
-      (controller.execute _).expects("quit").returning(false).once()
+      (() => controller.showInitialState()).expects().once()
+      (() => controller.showPrompt()).expects().once()
+      controller.execute.expects("quit").returns(false).once()
 
       TestConsole.withInput("quit\n")(new TuiGameInput(controller).run())
     }
@@ -31,8 +31,8 @@ class ComponentBoundarySpec extends AnyWordSpec with Matchers with MockFactory:
   "TuiMainMenuInput" should {
     "interact with the controller only through MainMenuControllerApi" in {
       val controller = mock[MainMenuControllerApi]
-      (controller.showMenu _).expects().once()
-      (controller.handleInput _).expects("exit").returning(false).once()
+      (() => controller.showMenu()).expects().once()
+      controller.handleInput.expects("exit").returns(false).once()
 
       TestConsole.withInput("exit\n")(new TuiMainMenuInput(controller).run())
     }
@@ -50,8 +50,8 @@ class ComponentBoundarySpec extends AnyWordSpec with Matchers with MockFactory:
       val initGameUi = mock[InitGameUi]
       val game = createGame()
 
-      (initGameUi.configure _).expects().returning(Some(game)).once()
-      (launcher.launch _).expects(game).once()
+      (() => initGameUi.configure()).expects().returns(Some(game)).once()
+      launcher.launch.expects(game).once()
 
       val controller = new MainMenuController(launcher, initGameUi)
       controller.handleInput("1") shouldBe true
@@ -61,8 +61,8 @@ class ComponentBoundarySpec extends AnyWordSpec with Matchers with MockFactory:
   "GameSession" should {
     "open and close the GUI through the GameGui interface" in {
       val gui = mock[GameGui]
-      (gui.open _).expects(*, *).once()
-      (gui.close _).expects().once()
+      gui.open.expects(*, *).once()
+      (() => gui.close()).expects().once()
 
       TestConsole.capture {
         TestConsole.withInput("quit\n") {
