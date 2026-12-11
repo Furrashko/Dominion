@@ -1,10 +1,9 @@
 
 package dominion.controller
 
-import dominion.TuiInitGameUi
 import dominion.model.*
 import dominion.util.{CollectingObserver, PlaySet, TestConsole}
-import dominion.view.{MainMenuView, TuiMainMenuInput}
+import dominion.view.{MainMenuView, TuiInitGameUi, TuiMainMenuInput}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 

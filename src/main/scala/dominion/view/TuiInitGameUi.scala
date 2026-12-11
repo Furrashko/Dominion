@@ -1,4 +1,4 @@
-package dominion
+package dominion.view
 
 import dominion.controller.{InitGameController, InitGameUi}
 import dominion.model.GameModel
