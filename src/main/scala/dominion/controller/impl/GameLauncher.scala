@@ -1,5 +1,6 @@
-package dominion.controller
+package dominion.controller.impl
 
+import dominion.controller.*
 import dominion.model.GameModel
 
 /** Starts a game without coupling menu code to a concrete view or session. */

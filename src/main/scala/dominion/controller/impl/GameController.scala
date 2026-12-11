@@ -1,5 +1,6 @@
-package dominion.controller
+package dominion.controller.impl
 
+import dominion.controller.{GameCommandControllerApi}
 import dominion.model.*
 import dominion.util.Observer
 import java.util.concurrent.atomic.AtomicReference

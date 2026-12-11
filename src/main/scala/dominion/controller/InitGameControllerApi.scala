@@ -1,5 +1,6 @@
 package dominion.controller
 
+import dominion.controller.impl.InitGameEvent
 import dominion.model.{GameMode, GameModel}
 import dominion.util.{Observable, PlaySet}
 

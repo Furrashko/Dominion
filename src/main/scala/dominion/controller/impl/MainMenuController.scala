@@ -1,6 +1,7 @@
-package dominion.controller
+package dominion.controller.impl
 
 import dominion.controller.strategy.*
+import dominion.controller.{MainMenuControllerApi}
 
 enum MainMenuEvent {
   case ShowMenu

@@ -1,6 +1,7 @@
 package dominion.view
 
-import dominion.controller.{GameControllerApi, GameControllerEvent}
+import dominion.controller.GameControllerApi
+import dominion.controller.impl.GameControllerEvent
 import dominion.model.*
 import dominion.util.Observer
 import scala.annotation.tailrec

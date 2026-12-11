@@ -1,6 +1,7 @@
 
 package dominion.controller
 
+import dominion.controller.impl.{GameController, GameControllerEvent}
 import dominion.model.*
 import dominion.util.{CollectingObserver, PlaySet}
 import org.scalatest.matchers.should.Matchers

@@ -1,6 +1,7 @@
 
 package dominion.controller
 
+import dominion.controller.impl.{InitGameController, InitGameEvent}
 import dominion.model.*
 import dominion.model.playset.PlaySetCatalog
 import dominion.util.{CollectingObserver, PlaySet, TestConsole}

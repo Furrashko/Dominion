@@ -1,6 +1,6 @@
 package dominion
 
-import dominion.controller.MainMenuController
+import dominion.controller.impl.MainMenuController
 import dominion.view.{MainMenuView, ScalaFxGameGui, TuiInitGameUi, TuiMainMenuInput}
 
 // $COVERAGE-OFF$

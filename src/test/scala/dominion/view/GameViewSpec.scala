@@ -1,7 +1,7 @@
 
 package dominion.view
 
-import dominion.controller.{GameController, GameControllerEvent}
+import dominion.controller.impl.{GameController, GameControllerEvent}
 import dominion.model.*
 import dominion.model.actioncard.Smithy
 import dominion.util.{PlaySet, TestConsole}

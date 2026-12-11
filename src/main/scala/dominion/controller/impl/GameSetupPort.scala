@@ -1,5 +1,6 @@
-package dominion.controller
+package dominion.controller.impl
 
+import dominion.controller.*
 import dominion.model.{GameMode, GameModel}
 import dominion.util.PlaySet
 

@@ -1,5 +1,6 @@
 package dominion.controller
 
+import dominion.controller.impl.GameControllerEvent
 import dominion.model.{DecisionProvider, GameModel}
 import dominion.util.Observable
 

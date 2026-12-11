@@ -1,7 +1,7 @@
 
 package dominion.view
 
-import dominion.controller.{GameLauncher, InitGameUi, MainMenuController, MainMenuEvent}
+import dominion.controller.impl.{GameLauncher, InitGameUi, MainMenuController, MainMenuEvent}
 import dominion.util.TestConsole
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec

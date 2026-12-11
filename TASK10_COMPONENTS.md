@@ -20,8 +20,8 @@ Komposition (Application Root) erzeugt.
 | Init-Controller | `dominion.controller.InitGameControllerApi` | `InitGameController` |
 | View/Input | `Observer[T]`, `GameControllerApi`, `MainMenuControllerApi`, `InitGameControllerApi` | TUI-/ScalaFX-Views |
 | GUI-Fenster | `dominion.util.GameGui` | `ScalaFxGameGui` |
-| Spielstart | `dominion.controller.GameLauncher` | `GameSession` |
-| Init-UI | `dominion.controller.InitGameUi` | `TuiInitGameUi` |
+| Spielstart | `dominion.controller.impl.GameLauncher` | `GameSession` |
+| Init-UI | `dominion.controller.impl.InitGameUi` | `TuiInitGameUi` |
 | Entscheidungen | `dominion.model.DecisionProvider` | `GameView`, `GuiAwareDecisionProvider` |
 
 `GameModel` ist die Model-Fassade. Sie enthält nur die öffentliche Spiel-API

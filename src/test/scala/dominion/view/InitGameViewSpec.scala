@@ -1,7 +1,7 @@
 
 package dominion.view
 
-import dominion.controller.{InitGameController, InitGameEvent}
+import dominion.controller.impl.{InitGameController, InitGameEvent}
 import dominion.model.playset.PlaySetCatalog
 import dominion.util.{PlaySet, TestConsole}
 import org.scalatest.matchers.should.Matchers

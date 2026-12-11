@@ -1,6 +1,7 @@
 package dominion.view
 
-import dominion.controller.{InitGameControllerApi, InitGameEvent}
+import dominion.controller.InitGameControllerApi
+import dominion.controller.impl.InitGameEvent
 import dominion.util.{Observer, PlaySet}
 
 class InitGameView(controller: InitGameControllerApi) extends Observer[InitGameEvent] {

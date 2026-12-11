@@ -1,6 +1,6 @@
 package dominion.controller.strategy
 
-import dominion.controller.{GameLauncher, InitGameUi}
+import dominion.controller.impl.{GameLauncher, InitGameUi}
 
 class StandardGameStrategy(
   initGameUi: InitGameUi,

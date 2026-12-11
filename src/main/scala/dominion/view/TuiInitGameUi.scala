@@ -1,6 +1,6 @@
 package dominion.view
 
-import dominion.controller.{InitGameController, InitGameUi}
+import dominion.controller.impl.{InitGameController, InitGameUi}
 import dominion.model.GameModel
 import dominion.view.{InitGameView, TuiInitGameInput}
 

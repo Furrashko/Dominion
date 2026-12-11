@@ -1,5 +1,6 @@
 package dominion.controller
 
+import dominion.controller.impl.MainMenuEvent
 import dominion.util.Observable
 
 /** Public API of the main-menu controller component. */

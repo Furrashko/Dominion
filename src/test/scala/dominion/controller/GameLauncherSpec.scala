@@ -1,5 +1,6 @@
 package dominion.controller
 
+import dominion.controller.impl.GameLauncher
 import dominion.model.*
 import dominion.util.PlaySet
 import org.scalatest.matchers.should.Matchers

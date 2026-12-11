@@ -1,6 +1,7 @@
 
 package dominion.controller
 
+import dominion.controller.impl.{GameLauncher, InitGameUi, MainMenuController, MainMenuEvent}
 import dominion.model.*
 import dominion.util.{CollectingObserver, PlaySet, TestConsole}
 import dominion.view.{MainMenuView, TuiInitGameUi, TuiMainMenuInput}
