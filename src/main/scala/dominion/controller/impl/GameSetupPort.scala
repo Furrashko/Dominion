@@ -17,7 +17,7 @@ object GameSetupPort:
   /** Default composition for the standalone application. Tests can inject a fake port. */
   val default: GameSetupPort = new GameSetupPort:
     override def availablePlaySets: Vector[PlaySet] =
-      dominion.model.playset.PlaySetCatalog.availablePlaySets
+      dominion.model.GameFactory.availablePlaySets
 
     override def createGame(
       playerCount: Int,

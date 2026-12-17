@@ -22,10 +22,22 @@ trait GameModel extends Observable[GameEvent]:
   def canRedo: Boolean
   def currentScores: Map[Int, Int]
 
-  def playAction(card: ActionCard, decisions: DecisionProvider): Unit
+  def playAction(card: ActionCard, decisions: DecisionProvider = DecisionProvider.default): Unit
   def playTreasure(card: TreasureCard): Unit
   def buyCard(name: String): Unit
   def advancePhase(): Unit
   def nextTurn(): Unit
   def undo(): Boolean
   def redo(): Boolean
+
+sealed trait GameEvent
+final case class CurrentPlayerChanged(player: Player) extends GameEvent
+final case class TurnPhaseChanged(player: Player, phase: TurnPhase) extends GameEvent
+final case class CardPlayed(player: Player, card: Card) extends GameEvent
+final case class CardBought(player: Player, card: Card) extends GameEvent
+final case class CardDrawn(player: Player, cards: List[Card]) extends GameEvent
+final case class ResourcesChanged(player: Player) extends GameEvent
+final case class SupplyChanged(card: Card, remaining: Int) extends GameEvent
+final case class GameEnded(scores: Map[Int, Int], winnerIds: List[Int]) extends GameEvent
+final case class GameUpdated(reason: String) extends GameEvent
+case object GameStateRestored extends GameEvent

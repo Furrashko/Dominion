@@ -1,6 +1,8 @@
 package dominion.model
 
-import dominion.model.table.PlayTable
+trait SupplyAccess:
+  def availableCards: List[Card]
+  def gainCard(name: String): Option[Card]
 
 trait DecisionProvider {
   def chooseCardsToDiscard(player: Player, candidates: List[Card], count: Int): List[Card] =
@@ -17,33 +19,13 @@ object DecisionProvider {
   val default: DecisionProvider = new DecisionProvider {}
 }
 
-final class ActionContext(
-  val game: Game,
-  val player: Player,
-  val table: PlayTable,
-  val decisions: DecisionProvider
-) {
-  def discardFromHand(target: Player, selected: List[Card]): Unit = {
-    // Shared BasicCards references can represent multiple physical cards.
-    // Validate multiplicity against the actual hand before changing any state.
-    val remainingCards = scala.collection.mutable.ArrayBuffer.from(target.handCards)
-    selected.foreach { card =>
-      val index = remainingCards.indexWhere(_ eq card)
-      require(index >= 0, "Every selected card must be in the player's hand")
-      remainingCards.remove(index)
-    }
-    selected.foreach { card =>
-      require(target.removeCardFromHand(card), "Selected card is no longer in hand")
-      target.discardCard(card)
-    }
-  }
-
-  def trashFromHand(target: Player, card: Card): Unit =
-    require(target.removeCardFromHand(card), "Card is no longer in hand")
-
-  def gainToDiscard(card: Card): Option[Card] =
-    game.gainFromSupply(card.name).map { gained => player.discardCard(gained); gained }
-
-  def gainToHand(card: Card): Option[Card] =
-    game.gainFromSupply(card.name).map { gained => player.addCardToHand(gained); gained }
-}
+/** Restricted API supplied to action-card implementations. */
+trait ActionContext:
+  def game: GameModel
+  def player: Player
+  def table: SupplyAccess
+  def decisions: DecisionProvider
+  def discardFromHand(target: Player, selected: List[Card]): Unit
+  def trashFromHand(target: Player, card: Card): Unit
+  def gainToDiscard(card: Card): Option[Card]
+  def gainToHand(card: Card): Option[Card]
