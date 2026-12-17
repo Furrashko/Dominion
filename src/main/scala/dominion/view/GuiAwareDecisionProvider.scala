@@ -8,11 +8,11 @@ import scalafx.application.Platform
  * Interactive TUI decisions for console input, automatic decisions for GUI
  * commands. Asynchronous decision dialogs are a later Task 9 step.
  */
-final class GuiAwareDecisionProvider(interactive: DecisionProvider)
+final class GuiAwareDecisionProvider(interactive: DecisionProvider, guiThreadDecisions: DecisionProvider)
     extends DecisionProvider:
 
   private def delegate: DecisionProvider =
-    if (Platform.isFxApplicationThread) DecisionProvider.default
+    if (Platform.isFxApplicationThread) guiThreadDecisions
     else interactive
 
   override def chooseCardsToDiscard(

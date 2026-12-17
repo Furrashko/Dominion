@@ -239,7 +239,7 @@ class GameSpec extends AnyWordSpec with Matchers {
 
       game.currentPlayer.addCardToHand(card)
 
-      game.playAction(card)
+      game.playAction(card, DecisionProvider.default)
 
       game.currentPlayer.handCards should not contain card
       game.currentPlayer.playedCards should contain(card)
@@ -258,7 +258,7 @@ class GameSpec extends AnyWordSpec with Matchers {
           events += event
       })
 
-      game.playAction(card)
+      game.playAction(card, DecisionProvider.default)
 
       events should contain(CardPlayed(game.currentPlayer, card))
       events should contain(ResourcesChanged(game.currentPlayer))
@@ -268,7 +268,7 @@ class GameSpec extends AnyWordSpec with Matchers {
       val game = createGame()
 
       an[IllegalArgumentException] should be thrownBy {
-        game.playAction(new BaseActionCard("Foreign", 0) {})
+        game.playAction(new BaseActionCard("Foreign", 0) {}, DecisionProvider.default)
       }
     }
 
@@ -277,7 +277,7 @@ class GameSpec extends AnyWordSpec with Matchers {
       game.advancePhase()
 
       an[IllegalArgumentException] should be thrownBy {
-        game.playAction(new BaseActionCard("Test", 0) {})
+        game.playAction(new BaseActionCard("Test", 0) {}, DecisionProvider.default)
       }
     }
 
@@ -289,7 +289,7 @@ class GameSpec extends AnyWordSpec with Matchers {
       game.currentPlayer.useAction()
 
       an[IllegalArgumentException] should be thrownBy {
-        game.playAction(card)
+        game.playAction(card, DecisionProvider.default)
       }
     }
 
@@ -302,7 +302,7 @@ class GameSpec extends AnyWordSpec with Matchers {
       val actionsBefore = game.currentPlayer.availableActions
 
       intercept[IllegalStateException] {
-        game.playAction(card)
+        game.playAction(card, DecisionProvider.default)
       }
 
       game.currentPlayer.handCards shouldBe handBefore
@@ -325,7 +325,7 @@ class GameSpec extends AnyWordSpec with Matchers {
       })
 
       intercept[IllegalStateException] {
-        game.playAction(action)
+        game.playAction(action, DecisionProvider.default)
       }
 
       events shouldBe empty
@@ -509,7 +509,7 @@ class GameSpec extends AnyWordSpec with Matchers {
       val card = new BaseActionCard("Test", 0) {}
 
       game.currentPlayer.addCardToHand(card)
-      game.playAction(card)
+      game.playAction(card, DecisionProvider.default)
       game.undo()
 
       game.currentPlayer.handCards should contain(card)

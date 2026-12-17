@@ -2,7 +2,7 @@ package dominion
 
 import dominion.controller.GameCommandControllerApi
 import dominion.model.*
-import dominion.util.{GameGui, PlaySet, TestConsole}
+import dominion.util.{ConsoleIO, GameGui, PlaySet, TestConsole}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import java.io.{IOException, Reader}
@@ -42,7 +42,7 @@ class GameSessionSpec extends AnyWordSpec with Matchers:
       val gui = new TestGameGui
       val (_, output) = TestConsole.capture {
         TestConsole.withInput("quit\n") {
-          new GameSession(gui).launch(createGame())
+          new GameSession(gui, DecisionProvider.default, ConsoleIO.system).launch(createGame())
         }
       }
 
@@ -59,7 +59,7 @@ class GameSessionSpec extends AnyWordSpec with Matchers:
       val (error, _) = TestConsole.capture {
         Console.withIn(new FailingReader) {
           intercept[IOException] {
-            new GameSession(gui).launch(createGame())
+            new GameSession(gui, DecisionProvider.default, ConsoleIO.system).launch(createGame())
           }
         }
       }

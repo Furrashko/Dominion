@@ -1,6 +1,5 @@
 package dominion.controller.impl
 
-import dominion.controller.strategy.*
 import dominion.controller.{MainMenuControllerApi}
 
 enum MainMenuEvent {
@@ -9,16 +8,8 @@ enum MainMenuEvent {
 }
 
 class MainMenuController(
-  launcher: GameLauncher,
-  initGameUi: InitGameUi
+  strategies: Map[String, dominion.controller.strategy.MenuStrategy]
 ) extends MainMenuControllerApi {
-
-  private val strategies: Map[String, MenuStrategy] = Map(
-    "0" -> new CheatModeStrategy,
-    "1" -> new StandardGameStrategy(initGameUi, launcher),
-    "help" -> new HelpStrategy,
-    "exit" -> new ExitStrategy
-  )
 
   def showMenu(): Unit =
     notifyObservers(MainMenuEvent.ShowMenu)

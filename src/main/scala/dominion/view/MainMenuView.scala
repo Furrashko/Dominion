@@ -2,9 +2,9 @@ package dominion.view
 
 import dominion.controller.MainMenuControllerApi
 import dominion.controller.impl.MainMenuEvent
-import dominion.util.Observer
+import dominion.util.{ConsoleIO, Observer}
 
-class MainMenuView(controller: MainMenuControllerApi) extends Observer[MainMenuEvent] {
+class MainMenuView(controller: MainMenuControllerApi, console: ConsoleIO) extends Observer[MainMenuEvent] {
 
   controller.addObserver(this)
 
@@ -19,7 +19,7 @@ class MainMenuView(controller: MainMenuControllerApi) extends Observer[MainMenuE
   }
 
   private def showMenu(): Unit = {
-    println(
+    console.println(
       """
         |-- Choose Game-mode: --
         |Type 0 for Cheat Mode.
@@ -31,5 +31,5 @@ class MainMenuView(controller: MainMenuControllerApi) extends Observer[MainMenuE
   }
 
   private def showMessage(message: String): Unit =
-    println(message)
+    console.println(message)
 }

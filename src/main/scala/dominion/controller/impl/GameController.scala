@@ -23,7 +23,7 @@ object GameControllerEvent {
  */
 final class GameController(
   val game: GameModel,
-  decisions: DecisionProvider = DecisionProvider.default
+  decisions: DecisionProvider
 ) extends GameCommandControllerApi {
 
   private val decisionProvider =

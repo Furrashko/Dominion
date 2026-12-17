@@ -22,7 +22,7 @@ trait GameModel extends Observable[GameEvent]:
   def canRedo: Boolean
   def currentScores: Map[Int, Int]
 
-  def playAction(card: ActionCard, decisions: DecisionProvider = DecisionProvider.default): Unit
+  def playAction(card: ActionCard, decisions: DecisionProvider): Unit
   def playTreasure(card: TreasureCard): Unit
   def buyCard(name: String): Unit
   def advancePhase(): Unit

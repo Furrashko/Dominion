@@ -89,7 +89,7 @@ class GameObserverSpec extends AnyWordSpec with Matchers {
       val observer = new CollectingObserver[GameEvent]
       game.addObserver(observer)
       intercept[IllegalArgumentException] {
-        game.playAction(new BaseActionCard("Foreign", 0) {})
+        game.playAction(new BaseActionCard("Foreign", 0) {}, DecisionProvider.default)
       }
       observer.events shouldBe empty
     }

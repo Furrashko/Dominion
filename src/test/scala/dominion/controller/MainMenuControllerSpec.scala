@@ -1,9 +1,9 @@
 
 package dominion.controller
 
-import dominion.controller.impl.{GameLauncher, InitGameUi, MainMenuController, MainMenuEvent}
+import dominion.controller.impl.{GameLauncher, GameSetupPort, InitGameUi, MainMenuController, MainMenuEvent, MenuStrategyFactory}
 import dominion.model.*
-import dominion.util.{CollectingObserver, PlaySet, TestConsole}
+import dominion.util.{ConsoleIO, CollectingObserver, PlaySet, TestConsole}
 import dominion.view.{MainMenuView, TuiInitGameUi, TuiMainMenuInput}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -15,15 +15,15 @@ class MainMenuControllerSpec extends AnyWordSpec with Matchers {
   private def runController(
                              input: String,
                              launcher: GameLauncher = GameLauncher.noop,
-                             initGameUi: InitGameUi = new TuiInitGameUi
+                             initGameUi: InitGameUi = new TuiInitGameUi(GameSetupPort.default, ConsoleIO.system)
                            ): (String, TestObserver) = {
     val observer = new CollectingObserver[MainMenuEvent]
-    val controller = new MainMenuController(launcher, initGameUi)
+    val controller = new MainMenuController(MenuStrategyFactory.create(initGameUi, launcher))
     controller.addObserver(observer)
-    val _ = new MainMenuView(controller)
+    val _ = new MainMenuView(controller, ConsoleIO.system)
 
     val (_, output) = TestConsole.capture {
-      TestConsole.withInput(input)(new TuiMainMenuInput(controller).run())
+      TestConsole.withInput(input)(new TuiMainMenuInput(controller, ConsoleIO.system).run())
     }
 
     (output, observer)

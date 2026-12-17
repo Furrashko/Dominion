@@ -1,12 +1,12 @@
 package dominion.view
 
 import dominion.controller.InitGameControllerApi
+import dominion.util.ConsoleIO
 import dominion.model.GameModel
 import scala.annotation.tailrec
-import scala.io.StdIn.readLine
 
 /** Reads player count and PlaySet from the console while the controller validates them. */
-final class TuiInitGameInput(controller: InitGameControllerApi):
+final class TuiInitGameInput(controller: InitGameControllerApi, console: ConsoleIO):
 
   def run(): Option[GameModel] = {
     controller.requestPlayerCount()
@@ -16,7 +16,7 @@ final class TuiInitGameInput(controller: InitGameControllerApi):
   private def readPlayerCount(): Option[Int] = {
     @tailrec
     def loop(): Option[Int] =
-      Option(readLine()) match {
+      Option(console.readLine()) match {
         case None => None
         case Some(input) =>
           controller.submitPlayerCount(input) match {
@@ -31,7 +31,7 @@ final class TuiInitGameInput(controller: InitGameControllerApi):
   private def readPlaySet(playerCount: Int): Option[GameModel] = {
     @tailrec
     def loop(): Option[GameModel] =
-      Option(readLine()) match {
+      Option(console.readLine()) match {
         case None => None
         case Some(input) =>
           controller.submitPlaySet(input, playerCount) match {

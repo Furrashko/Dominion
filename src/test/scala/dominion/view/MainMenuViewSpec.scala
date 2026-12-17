@@ -1,15 +1,18 @@
 
 package dominion.view
 
-import dominion.controller.impl.{GameLauncher, InitGameUi, MainMenuController, MainMenuEvent}
-import dominion.util.TestConsole
+import dominion.controller.impl.{GameLauncher, GameSetupPort, InitGameUi, MainMenuController, MainMenuEvent, MenuStrategyFactory}
+import dominion.util.{ConsoleIO, TestConsole}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class MainMenuViewSpec extends AnyWordSpec with Matchers {
 
   private def createView(): MainMenuView =
-    new MainMenuView(new MainMenuController(GameLauncher.noop, InitGameUi.noop))
+    new MainMenuView(
+      new MainMenuController(MenuStrategyFactory.create(InitGameUi.noop, GameLauncher.noop)),
+      ConsoleIO.system
+    )
 
   private def update(event: MainMenuEvent): String = {
     val view = createView()

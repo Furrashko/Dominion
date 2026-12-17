@@ -3,7 +3,7 @@ package dominion.view
 
 import dominion.controller.impl.{GameController, GameControllerEvent}
 import dominion.model.*
-import dominion.util.{CollectingObserver, PlaySet, TestConsole}
+import dominion.util.{ConsoleIO, CollectingObserver, PlaySet, TestConsole}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -15,7 +15,7 @@ class TuiGameInputSpec extends AnyWordSpec with Matchers {
     GameFactory.create(2, GameMode.StandardDeck, Some(PlaySet.FirstGame))
 
   private def createController(): (GameController, TestObserver) = {
-    val controller = new GameController(createGame())
+    val controller = new GameController(createGame(), DecisionProvider.default)
     val observer = new CollectingObserver[GameControllerEvent]
     controller.addObserver(observer)
     (controller, observer)
@@ -27,7 +27,7 @@ class TuiGameInputSpec extends AnyWordSpec with Matchers {
       val (controller, observer) = createController()
 
       TestConsole.withInput("status\nquit\n") {
-        new TuiGameInput(controller).run()
+        new TuiGameInput(controller, ConsoleIO.system).run()
       }
 
       observer.events shouldBe List(
@@ -42,7 +42,7 @@ class TuiGameInputSpec extends AnyWordSpec with Matchers {
       val (controller, observer) = createController()
 
       TestConsole.withInput("") {
-        new TuiGameInput(controller).run()
+        new TuiGameInput(controller, ConsoleIO.system).run()
       }
 
       observer.events shouldBe List(
@@ -55,7 +55,7 @@ class TuiGameInputSpec extends AnyWordSpec with Matchers {
       val (controller, _) = createController()
 
       TestConsole.withInput("phase\nquit\n") {
-        new TuiGameInput(controller).run()
+        new TuiGameInput(controller, ConsoleIO.system).run()
       }
 
       controller.game.currentPhase shouldBe TurnPhase.Buy

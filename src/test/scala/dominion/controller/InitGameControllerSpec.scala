@@ -1,10 +1,10 @@
 
 package dominion.controller
 
-import dominion.controller.impl.{InitGameController, InitGameEvent}
+import dominion.controller.impl.{GameSetupPort, InitGameController, InitGameEvent}
 import dominion.model.*
 import dominion.model.playset.PlaySetCatalog
-import dominion.util.{CollectingObserver, PlaySet, TestConsole}
+import dominion.util.{ConsoleIO, CollectingObserver, PlaySet, TestConsole}
 import dominion.view.TuiInitGameInput
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -14,11 +14,11 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
   private type TestObserver = CollectingObserver[InitGameEvent]
 
   private def runController(input: String): (Option[GameModel], TestObserver) = {
-    val instance = new InitGameController
+    val instance = new InitGameController(GameSetupPort.default)
     val observer = new CollectingObserver[InitGameEvent]
     instance.addObserver(observer)
 
-    val result = TestConsole.withInput(input)(new TuiInitGameInput(instance).run())
+    val result = TestConsole.withInput(input)(new TuiInitGameInput(instance, ConsoleIO.system).run())
     (result, observer)
   }
 
@@ -68,7 +68,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
   "InitGameController.createGame" should {
 
     "create a game with two players" in {
-      val instance = new InitGameController
+      val instance = new InitGameController(GameSetupPort.default)
 
       val game = instance.createGame(
         2,
@@ -83,7 +83,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "create a game with eight players" in {
-      val instance = new InitGameController
+      val instance = new InitGameController(GameSetupPort.default)
 
       val game = instance.createGame(
         8,
@@ -98,7 +98,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "deal five initial cards to every player" in {
-      val instance = new InitGameController
+      val instance = new InitGameController(GameSetupPort.default)
 
       val game = instance.createGame(
         4,
@@ -110,7 +110,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "leave five cards in every player's draw pile" in {
-      val instance = new InitGameController
+      val instance = new InitGameController(GameSetupPort.default)
 
       val game = instance.createGame(
         4,
@@ -122,7 +122,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "create independent player instances" in {
-      val instance = new InitGameController
+      val instance = new InitGameController(GameSetupPort.default)
 
       val game = instance.createGame(
         2,
@@ -134,7 +134,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "reject fewer than two players" in {
-      val instance = new InitGameController
+      val instance = new InitGameController(GameSetupPort.default)
 
       an[IllegalArgumentException] should be thrownBy {
         instance.createGame(1, GameMode.StandardDeck, None)
@@ -142,7 +142,7 @@ class InitGameControllerSpec extends AnyWordSpec with Matchers {
     }
 
     "reject more than eight players" in {
-      val instance = new InitGameController
+      val instance = new InitGameController(GameSetupPort.default)
 
       an[IllegalArgumentException] should be thrownBy {
         instance.createGame(9, GameMode.StandardDeck, None)

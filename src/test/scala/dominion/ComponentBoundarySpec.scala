@@ -1,9 +1,9 @@
 package dominion
 
 import dominion.controller.*
-import dominion.controller.impl.{GameLauncher, GameSetupPort, InitGameController, InitGameEvent, InitGameUi, MainMenuController}
+import dominion.controller.impl.{GameLauncher, GameSetupPort, InitGameController, InitGameEvent, InitGameUi, MainMenuController, MenuStrategyFactory}
 import dominion.model.*
-import dominion.util.{GameGui, PlaySet, TestConsole}
+import dominion.util.{ConsoleIO, GameGui, PlaySet, TestConsole}
 import dominion.view.{TuiGameInput, TuiMainMenuInput}
 import org.scalamock.scalatest.MockFactory
 import org.scalatest.matchers.should.Matchers
@@ -21,7 +21,7 @@ class ComponentBoundarySpec extends AnyWordSpec with Matchers with MockFactory:
       (() => controller.showPrompt()).expects().once()
       controller.execute.expects("quit").returns(false).once()
 
-      TestConsole.withInput("quit\n")(new TuiGameInput(controller).run())
+      TestConsole.withInput("quit\n")(new TuiGameInput(controller, ConsoleIO.system).run())
     }
   }
 
@@ -31,7 +31,7 @@ class ComponentBoundarySpec extends AnyWordSpec with Matchers with MockFactory:
       (() => controller.showMenu()).expects().once()
       controller.handleInput.expects("exit").returns(false).once()
 
-      TestConsole.withInput("exit\n")(new TuiMainMenuInput(controller).run())
+      TestConsole.withInput("exit\n")(new TuiMainMenuInput(controller, ConsoleIO.system).run())
     }
   }
 
@@ -50,7 +50,7 @@ class ComponentBoundarySpec extends AnyWordSpec with Matchers with MockFactory:
       (() => initGameUi.configure()).expects().returns(Some(game)).once()
       launcher.launch.expects(game).once()
 
-      val controller = new MainMenuController(launcher, initGameUi)
+      val controller = new MainMenuController(MenuStrategyFactory.create(initGameUi, launcher))
       controller.handleInput("1") shouldBe true
     }
   }
@@ -63,7 +63,7 @@ class ComponentBoundarySpec extends AnyWordSpec with Matchers with MockFactory:
 
       TestConsole.capture {
         TestConsole.withInput("quit\n") {
-          new GameSession(gui).launch(createGame())
+          new GameSession(gui, DecisionProvider.default, ConsoleIO.system).launch(createGame())
         }
       }
     }

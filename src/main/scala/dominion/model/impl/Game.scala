@@ -126,7 +126,7 @@ class Game private[model] (
 
   def playAction(
     card: ActionCard,
-    decisions: DecisionProvider = DecisionProvider.default
+    decisions: DecisionProvider
   ): Unit = execute(s"play:${card.name}") {
     ensurePhase(TurnPhase.Action)
     require(currentPlayer.availableActions > 0, "No actions available")

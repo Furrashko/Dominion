@@ -20,7 +20,7 @@ object InitGameController {
 }
 
 class InitGameController(
-  setup: GameSetupPort = GameSetupPort.default
+  setup: GameSetupPort
 ) extends InitGameControllerApi {
 
   def requestPlayerCount(): Unit =

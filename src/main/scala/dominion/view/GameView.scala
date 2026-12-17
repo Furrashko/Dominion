@@ -3,12 +3,11 @@ package dominion.view
 import dominion.controller.GameControllerApi
 import dominion.controller.impl.GameControllerEvent
 import dominion.model.*
-import dominion.util.Observer
+import dominion.util.{ConsoleIO, Observer}
 import scala.annotation.tailrec
-import scala.io.StdIn.readLine
 
 /** TUI view: observes controller events and handles interactive card decisions. */
-final class GameView(controller: GameControllerApi)
+final class GameView(controller: GameControllerApi, console: ConsoleIO)
     extends Observer[GameControllerEvent] with DecisionProvider {
 
   controller.addObserver(this)
@@ -19,25 +18,25 @@ final class GameView(controller: GameControllerApi)
   override def update(event: GameControllerEvent): Unit = event match {
     case GameControllerEvent.ShowGame => render()
     case GameControllerEvent.ShowInitialState =>
-      println(GameView.sessionInfo(controller.game))
+      console.println(GameView.sessionInfo(controller.game))
       showHelp()
       render()
     case GameControllerEvent.ShowHelp => showHelp()
-    case GameControllerEvent.ShowPrompt(message) => println(message)
-    case GameControllerEvent.ShowMessage(message) => println(message)
+    case GameControllerEvent.ShowPrompt(message) => console.println(message)
+    case GameControllerEvent.ShowMessage(message) => console.println(message)
     case GameControllerEvent.GameChanged(_: GameUpdated) => render()
     case GameControllerEvent.GameChanged(GameStateRestored) => ()
     case GameControllerEvent.GameChanged(_) => ()
   }
 
   def render(): Unit =
-    println(GameView.render(controller.game))
+    console.println(GameView.render(controller.game))
 
   def renderSupply(): Unit =
-    println(GameView.renderSupply(controller.game))
+    console.println(GameView.renderSupply(controller.game))
 
   private def showHelp(): Unit =
-    println(GameView.helpText)
+    console.println(GameView.helpText)
 
   override def chooseCardsToDiscard(
     player: Player,
@@ -87,17 +86,17 @@ final class GameView(controller: GameControllerApi)
   }
 
   override def shouldRevealMoat(defendingPlayer: Player): Boolean = {
-    println(s"Spieler ${defendingPlayer.id}: Moat aufdecken? (j/n)")
-    Option(readLine()).getOrElse("").trim.toLowerCase match {
+    console.println(s"Spieler ${defendingPlayer.id}: Moat aufdecken? (j/n)")
+    Option(console.readLine()).getOrElse("").trim.toLowerCase match {
       case "j" | "ja" | "y" | "yes" => true
       case _ => false
     }
   }
 
   private def printCards(prompt: String, cards: List[Card]): Unit = {
-    println(prompt)
+    console.println(prompt)
     cards.zipWithIndex.foreach { case (card, index) =>
-      println(s"  ${index + 1}. ${card.name} (Kosten ${card.cost})")
+      console.println(s"  ${index + 1}. ${card.name} (Kosten ${card.cost})")
     }
   }
 
@@ -108,7 +107,7 @@ final class GameView(controller: GameControllerApi)
   ): Option[List[Int]] = {
     @tailrec
     def loop(): Option[List[Int]] =
-      Option(readLine()) match {
+      Option(console.readLine()) match {
         case None => None
         case Some(raw) =>
           val value = raw.trim
@@ -125,7 +124,7 @@ final class GameView(controller: GameControllerApi)
             if (valid) Some(indices)
             else {
               val countHint = requiredCount.fold("beliebig viele")(_.toString)
-              println(
+              console.println(
                 s"Ungültige Auswahl. Gib $countHint unterschiedliche Indizes aus 1 bis ${cards.size} ein."
               )
               loop()

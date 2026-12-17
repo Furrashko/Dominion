@@ -8,7 +8,7 @@ import scalafx.application.Platform
 import java.util.concurrent.atomic.{AtomicBoolean, AtomicReference}
 
 /** Opens one ScalaFX window per game and keeps the toolkit alive between games. */
-final class ScalaFxGameGui extends GameGui:
+final class ScalaFxGameGui(guiThreadDecisions: DecisionProvider) extends GameGui:
 
   private val view = new AtomicReference[Option[GameGuiView]](None)
 
@@ -17,7 +17,7 @@ final class ScalaFxGameGui extends GameGui:
     interactiveDecisions: DecisionProvider
   ): Unit = {
     ScalaFxGameGui.startPlatform()
-    controller.setDecisionProvider(new GuiAwareDecisionProvider(interactiveDecisions))
+    controller.setDecisionProvider(new GuiAwareDecisionProvider(interactiveDecisions, guiThreadDecisions))
     val guiView = new GameGuiView(controller)
     view.set(Some(guiView))
     guiView.show()
