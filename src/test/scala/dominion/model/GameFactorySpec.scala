@@ -1,6 +1,8 @@
 
 package dominion.model
 
+import dominion.model.impl.BaseActionCard
+
 import dominion.model.playset.PlaySetDefinition
 import dominion.util.PlaySet
 import org.scalatest.matchers.should.Matchers
@@ -91,7 +93,15 @@ class GameFactorySpec extends AnyWordSpec with Matchers {
         Some(PlaySet.FirstGame)
       )
 
-      (first.playTable eq second.playTable) shouldBe false
+      val secondSilverCount = second.supplyPiles.find(_.card.name == "Silver").get.count
+      first.currentPlayer.addMoney(3)
+      first.advancePhase()
+      first.buyCard("Silver")
+
+      first.supplyPiles.find(_.card.name == "Silver").get.count shouldBe
+        secondSilverCount - 1
+      second.supplyPiles.find(_.card.name == "Silver").get.count shouldBe
+        secondSilverCount
     }
 
     "create fresh action card instances for different games" in {
@@ -107,8 +117,8 @@ class GameFactorySpec extends AnyWordSpec with Matchers {
         Some(PlaySet.FirstGame)
       )
 
-      val firstSmithy = first.playTable.getPile("Smithy").get.card
-      val secondSmithy = second.playTable.getPile("Smithy").get.card
+      val firstSmithy = first.supplyPiles.find(_.card.name == "Smithy").get.card
+      val secondSmithy = second.supplyPiles.find(_.card.name == "Smithy").get.card
 
       (firstSmithy eq secondSmithy) shouldBe false
     }
@@ -137,7 +147,7 @@ class GameFactorySpec extends AnyWordSpec with Matchers {
       val definition = PlaySetDefinition.custom(
         "Custom",
         (0 until 10).map { index =>
-          () => new ActionCard(s"Custom $index", 2) {}
+          () => new BaseActionCard(s"Custom $index", 2) {}
         }
       )
 
@@ -149,14 +159,14 @@ class GameFactorySpec extends AnyWordSpec with Matchers {
       )
 
       game.players should have size 2
-      game.playTable.getPile("Custom 0") shouldBe defined
+      game.supplyPiles.exists(_.card.name == "Custom 0") shouldBe true
     }
 
     "create a game with a custom definition and preserve its PlaySet option" in {
       val definition = PlaySetDefinition.custom(
         "Custom",
         (0 until 10).map { index =>
-          () => new ActionCard(s"Custom $index", 2) {}
+          () => new BaseActionCard(s"Custom $index", 2) {}
         }
       )
 

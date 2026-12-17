@@ -34,12 +34,8 @@ class GameSessionSpec extends AnyWordSpec with Matchers:
       throw new IOException("read failed")
     override def close(): Unit = ()
 
-  private def createGame(): Game =
-    new Game(
-      Vector(Player(1), Player(2)),
-      GameMode.StandardDeck,
-      Some(PlaySet.FirstGame)
-    )
+  private def createGame(): GameModel =
+    GameFactory.create(2, GameMode.StandardDeck, Some(PlaySet.FirstGame))
 
   "GameSession" should {
     "launch a game and delegate all initial output to its view" in {

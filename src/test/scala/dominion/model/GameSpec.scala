@@ -1,7 +1,8 @@
 
 package dominion.model
 
-import dominion.model.table.PlayTable
+import dominion.model.impl.{BaseActionCard, BasicCards, Game, PlayerImpl}
+import dominion.model.impl.table.PlayTable
 import dominion.util.PlaySet
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -10,13 +11,13 @@ class GameSpec extends AnyWordSpec with Matchers {
 
   private def createGame(): Game =
     new Game(
-      Vector(Player(1), Player(2)),
+      Vector(new PlayerImpl(1), new PlayerImpl(2)),
       GameMode.StandardDeck,
       Some(PlaySet.FirstGame)
     )
 
   private def failingAction(): ActionCard =
-    new ActionCard("Failing Action", 0) {
+    new BaseActionCard("Failing Action", 0) {
       override def play(player: Player): Unit =
         throw new IllegalStateException("Action failed")
     }
@@ -35,7 +36,7 @@ class GameSpec extends AnyWordSpec with Matchers {
     }
 
     "initialize with eight players" in {
-      val players = (1 to 8).map(Player(_)).toVector
+      val players = (1 to 8).map(index => new PlayerImpl(index)).toVector
 
       val game = new Game(
         players,
@@ -48,7 +49,7 @@ class GameSpec extends AnyWordSpec with Matchers {
 
     "allow a game without a playset" in {
       val game = new Game(
-        Vector(Player(1), Player(2)),
+        Vector(new PlayerImpl(1), new PlayerImpl(2)),
         GameMode.CheatMode,
         None
       )
@@ -59,7 +60,7 @@ class GameSpec extends AnyWordSpec with Matchers {
     "reject fewer than two players" in {
       an[IllegalArgumentException] should be thrownBy {
         new Game(
-          Vector(Player(1)),
+          Vector(new PlayerImpl(1)),
           GameMode.StandardDeck,
           None
         )
@@ -69,7 +70,7 @@ class GameSpec extends AnyWordSpec with Matchers {
     "explain the player-count requirement in the error message" in {
       val exception = intercept[IllegalArgumentException] {
         new Game(
-          Vector(Player(1)),
+          Vector(new PlayerImpl(1)),
           GameMode.StandardDeck,
           None,
           new PlayTable(Nil)
@@ -82,7 +83,7 @@ class GameSpec extends AnyWordSpec with Matchers {
     "reject more than eight players" in {
       an[IllegalArgumentException] should be thrownBy {
         new Game(
-          (1 to 9).map(Player(_)).toVector,
+          (1 to 9).map(index => new PlayerImpl(index)).toVector,
           GameMode.StandardDeck,
           None
         )
@@ -92,7 +93,7 @@ class GameSpec extends AnyWordSpec with Matchers {
     "reject duplicate player IDs" in {
       an[IllegalArgumentException] should be thrownBy {
         new Game(
-          Vector(Player(1), Player(1)),
+          Vector(new PlayerImpl(1), new PlayerImpl(1)),
           GameMode.StandardDeck,
           None
         )
@@ -163,7 +164,7 @@ class GameSpec extends AnyWordSpec with Matchers {
     }
 
     "draw five cards when a player starts a subsequent turn" in {
-      val players = Vector(Player(1), Player(2))
+      val players = Vector(new PlayerImpl(1), new PlayerImpl(2))
 
       players.foreach { player =>
         player.addCardsToDeck(
@@ -234,7 +235,7 @@ class GameSpec extends AnyWordSpec with Matchers {
 
     "play an action card" in {
       val game = createGame()
-      val card = new ActionCard("Test", 0) {}
+      val card = new BaseActionCard("Test", 0) {}
 
       game.currentPlayer.addCardToHand(card)
 
@@ -247,7 +248,7 @@ class GameSpec extends AnyWordSpec with Matchers {
 
     "publish events when playing an action card" in {
       val game = createGame()
-      val card = new ActionCard("Test", 0) {}
+      val card = new BaseActionCard("Test", 0) {}
       game.currentPlayer.addCardToHand(card)
 
       val events = scala.collection.mutable.ListBuffer.empty[GameEvent]
@@ -267,7 +268,7 @@ class GameSpec extends AnyWordSpec with Matchers {
       val game = createGame()
 
       an[IllegalArgumentException] should be thrownBy {
-        game.playAction(new ActionCard("Foreign", 0) {})
+        game.playAction(new BaseActionCard("Foreign", 0) {})
       }
     }
 
@@ -276,13 +277,13 @@ class GameSpec extends AnyWordSpec with Matchers {
       game.advancePhase()
 
       an[IllegalArgumentException] should be thrownBy {
-        game.playAction(new ActionCard("Test", 0) {})
+        game.playAction(new BaseActionCard("Test", 0) {})
       }
     }
 
     "reject playing an action without available actions" in {
       val game = createGame()
-      val card = new ActionCard("Test", 0) {}
+      val card = new BaseActionCard("Test", 0) {}
 
       game.currentPlayer.addCardToHand(card)
       game.currentPlayer.useAction()
@@ -505,7 +506,7 @@ class GameSpec extends AnyWordSpec with Matchers {
 
     "restore the hand when undoing a card play" in {
       val game = createGame()
-      val card = new ActionCard("Test", 0) {}
+      val card = new BaseActionCard("Test", 0) {}
 
       game.currentPlayer.addCardToHand(card)
       game.playAction(card)
@@ -568,7 +569,7 @@ class GameSpec extends AnyWordSpec with Matchers {
       )
 
       val game = new Game(
-        Vector(Player(1), Player(2)),
+        Vector(new PlayerImpl(1), new PlayerImpl(2)),
         GameMode.StandardDeck,
         None,
         table
@@ -593,7 +594,7 @@ class GameSpec extends AnyWordSpec with Matchers {
       )
 
       val game = new Game(
-        Vector(Player(1), Player(2)),
+        Vector(new PlayerImpl(1), new PlayerImpl(2)),
         GameMode.StandardDeck,
         None,
         table
@@ -616,7 +617,7 @@ class GameSpec extends AnyWordSpec with Matchers {
     }
 
     "draw a new hand on the second turn when advancing through cleanup" in {
-      val players = Vector(Player(1), Player(2))
+      val players = Vector(new PlayerImpl(1), new PlayerImpl(2))
       players.foreach { player =>
         player.addCardsToDeck(List.fill(10)(BasicCards.copper))
       }

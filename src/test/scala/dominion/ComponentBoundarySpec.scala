@@ -12,11 +12,7 @@ import org.scalatest.wordspec.AnyWordSpec
 class ComponentBoundarySpec extends AnyWordSpec with Matchers with MockFactory:
 
   private def createGame(): GameModel =
-    new Game(
-      Vector(Player(1), Player(2)),
-      GameMode.StandardDeck,
-      Some(PlaySet.FirstGame)
-    )
+    GameFactory.create(2, GameMode.StandardDeck, Some(PlaySet.FirstGame))
 
   "TuiGameInput" should {
     "interact through the command-controller API" in {

@@ -1,12 +1,15 @@
 package dominion.model
 
+import dominion.model.impl.BaseActionCard
+
+import dominion.model.impl.{Game, PlayerImpl}
 import dominion.util.{CollectingObserver, CountingObserver, Observable, PlaySet}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class GameObserverSpec extends AnyWordSpec with Matchers {
   private def createGame(): Game =
-    new Game(Vector(Player(1), Player(2)), GameMode.StandardDeck, Some(PlaySet.FirstGame))
+    new Game(Vector(new PlayerImpl(1), new PlayerImpl(2)), GameMode.StandardDeck, Some(PlaySet.FirstGame))
 
   "Game observers" should {
     "be notified when the current player changes" in {
@@ -86,7 +89,7 @@ class GameObserverSpec extends AnyWordSpec with Matchers {
       val observer = new CollectingObserver[GameEvent]
       game.addObserver(observer)
       intercept[IllegalArgumentException] {
-        game.playAction(new ActionCard("Foreign", 0) {})
+        game.playAction(new BaseActionCard("Foreign", 0) {})
       }
       observer.events shouldBe empty
     }

@@ -1,8 +1,9 @@
 
 package dominion.model
 
+import dominion.model.impl.{BaseActionCard, BasicCards}
+import dominion.model.impl.table.{CardPile, PlayTable, PlayTableFactory}
 import dominion.model.playset.PlaySetDefinition
-import dominion.model.table.{CardPile, PlayTable, PlayTableFactory}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
@@ -12,7 +13,7 @@ class PlayTableSpec extends AnyWordSpec with Matchers {
     PlaySetDefinition.custom(
       "Test Set",
       (0 until 10).map { index =>
-        () => new ActionCard(s"Action $index", 2) {}
+        () => new BaseActionCard(s"Action $index", 2) {}
       }
     )
 

@@ -1,6 +1,8 @@
 
 package dominion.model
 
+import dominion.model.impl.{BasicCards, Deck}
+
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 

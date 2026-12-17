@@ -7,16 +7,22 @@ class TurnPhaseSpec extends AnyWordSpec with Matchers {
 
   "TurnPhase" should {
 
-    "continue from Action with Buy" in {
-      TurnPhase.Action.next shouldBe Some(TurnPhase.Buy)
+    "contain the Action phase" in {
+      TurnPhase.values.contains(TurnPhase.Action).shouldBe(true)
     }
 
-    "continue from Buy with Cleanup" in {
-      TurnPhase.Buy.next shouldBe Some(TurnPhase.Cleanup)
+    "contain the Buy phase" in {
+      TurnPhase.values.contains(TurnPhase.Buy).shouldBe(true)
     }
 
-    "have no next phase after Cleanup" in {
-      TurnPhase.Cleanup.next shouldBe None
+    "contain the Cleanup phase" in {
+      TurnPhase.values.contains(TurnPhase.Cleanup).shouldBe(true)
+    }
+
+    "expose the phases in turn order" in {
+      TurnPhase.values.toVector.shouldBe(
+        Vector(TurnPhase.Action, TurnPhase.Buy, TurnPhase.Cleanup)
+      )
     }
   }
 }

@@ -3,19 +3,21 @@ package dominion.view
 
 import dominion.controller.impl.{GameController, GameControllerEvent}
 import dominion.model.*
-import dominion.model.actioncard.Smithy
+import dominion.model.impl.{BasicCards, PlayerImpl}
+import dominion.model.impl.actioncard.Smithy
 import dominion.util.{PlaySet, TestConsole}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 
 class GameViewSpec extends AnyWordSpec with Matchers {
 
-  private def createGame(): Game =
-    new Game(
-      Vector(Player(1), Player(2)),
-      GameMode.StandardDeck,
-      Some(PlaySet.FirstGame)
-    )
+  private def createGame(): GameModel = {
+    val game = GameFactory.create(2, GameMode.StandardDeck, Some(PlaySet.FirstGame))
+    game.players.foreach { player =>
+      player.handCards.foreach(player.removeCardFromHand)
+    }
+    game
+  }
 
   private def withView[A](input: String = "")(body: GameView => A): (A, String) =
     withControllerView(new GameController(createGame()), input)(body)
@@ -149,7 +151,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
       )
 
       val (selected, _) = withView("1,3") { view =>
-        view.chooseCardsToDiscard(Player(1), cards, 2)
+        view.chooseCardsToDiscard(new PlayerImpl(1), cards, 2)
       }
 
       selected shouldBe List(cards(0), cards(2))
@@ -159,7 +161,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
       val cards = List(BasicCards.copper, BasicCards.silver)
 
       val (selected, output) = withView("1,1\n1,2") { view =>
-        view.chooseCardsToDiscard(Player(1), cards, 2)
+        view.chooseCardsToDiscard(new PlayerImpl(1), cards, 2)
       }
 
       selected shouldBe cards
@@ -170,7 +172,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
       val cards = List(BasicCards.copper, BasicCards.silver)
 
       val (selected, _) = withView("") { view =>
-        view.chooseCardsToDiscard(Player(1), cards, 1)
+        view.chooseCardsToDiscard(new PlayerImpl(1), cards, 1)
       }
 
       selected shouldBe List(cards.head)
@@ -179,7 +181,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
     "return no cards when discard count is zero" in {
       val (selected, output) = withView() { view =>
         view.chooseCardsToDiscard(
-          Player(1),
+          new PlayerImpl(1),
           List(BasicCards.copper),
           0
         )
@@ -192,7 +194,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
     "allow an empty Cellar selection" in {
       val (selected, _) = withView("\n") { view =>
         view.chooseCellarDiscards(
-          Player(1),
+          new PlayerImpl(1),
           List(BasicCards.copper)
         )
       }
@@ -204,7 +206,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
       val cards = List(BasicCards.copper, BasicCards.silver)
 
       val (selected, _) = withView("2\n") { view =>
-        view.chooseCellarDiscards(Player(1), cards)
+        view.chooseCellarDiscards(new PlayerImpl(1), cards)
       }
 
       selected shouldBe List(BasicCards.silver)
@@ -213,7 +215,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
     "return no Cellar discards after input ends" in {
       val (selected, _) = withView("") { view =>
         view.chooseCellarDiscards(
-          Player(1),
+          new PlayerImpl(1),
           List(BasicCards.copper)
         )
       }
@@ -225,7 +227,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
       val cards = List(BasicCards.copper, BasicCards.silver)
 
       val (selected, _) = withView("2\n") { view =>
-        view.chooseCardToTrash(Player(1), cards)
+        view.chooseCardToTrash(new PlayerImpl(1), cards)
       }
 
       selected shouldBe Some(BasicCards.silver)
@@ -234,7 +236,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
     "allow declining to trash a card" in {
       val (selected, _) = withView("\n") { view =>
         view.chooseCardToTrash(
-          Player(1),
+          new PlayerImpl(1),
           List(BasicCards.copper)
         )
       }
@@ -244,7 +246,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
 
     "return None when there are no cards to trash" in {
       val (selected, output) = withView() { view =>
-        view.chooseCardToTrash(Player(1), Nil)
+        view.chooseCardToTrash(new PlayerImpl(1), Nil)
       }
 
       selected shouldBe None
@@ -255,7 +257,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
       val cards = List(BasicCards.copper, BasicCards.silver)
 
       val (selected, _) = withView("2\n") { view =>
-        view.chooseCardToGain(Player(1), cards, 3)
+        view.chooseCardToGain(new PlayerImpl(1), cards, 3)
       }
 
       selected shouldBe Some(BasicCards.silver)
@@ -264,7 +266,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
     "allow declining to gain a card" in {
       val (selected, _) = withView("\n") { view =>
         view.chooseCardToGain(
-          Player(1),
+          new PlayerImpl(1),
           List(BasicCards.copper),
           3
         )
@@ -275,7 +277,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
 
     "return None when there are no cards to gain" in {
       val (selected, output) = withView() { view =>
-        view.chooseCardToGain(Player(1), Nil, 3)
+        view.chooseCardToGain(new PlayerImpl(1), Nil, 3)
       }
 
       selected shouldBe None
@@ -285,7 +287,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
     "return None when gaining input ends" in {
       val (selected, _) = withView("") { view =>
         view.chooseCardToGain(
-          Player(1),
+          new PlayerImpl(1),
           List(BasicCards.copper),
           3
         )
@@ -296,7 +298,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
 
     "answer yes to a Moat reveal prompt" in {
       val (reveal, _) = withView("ja\n") { view =>
-        view.shouldRevealMoat(Player(2))
+        view.shouldRevealMoat(new PlayerImpl(2))
       }
 
       reveal shouldBe true
@@ -304,7 +306,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
 
     "accept English yes answers to a Moat prompt" in {
       val (reveal, _) = withView("yes\n") { view =>
-        view.shouldRevealMoat(Player(2))
+        view.shouldRevealMoat(new PlayerImpl(2))
       }
 
       reveal shouldBe true
@@ -312,7 +314,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
 
     "accept the short yes answer to a Moat prompt" in {
       val (reveal, _) = withView("y\n") { view =>
-        view.shouldRevealMoat(Player(2))
+        view.shouldRevealMoat(new PlayerImpl(2))
       }
 
       reveal shouldBe true
@@ -320,7 +322,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
 
     "answer no to a Moat reveal prompt" in {
       val (reveal, _) = withView("n\n") { view =>
-        view.shouldRevealMoat(Player(2))
+        view.shouldRevealMoat(new PlayerImpl(2))
       }
 
       reveal shouldBe false
@@ -328,7 +330,7 @@ class GameViewSpec extends AnyWordSpec with Matchers {
 
     "answer no when Moat input ends" in {
       val (reveal, _) = withView("") { view =>
-        view.shouldRevealMoat(Player(2))
+        view.shouldRevealMoat(new PlayerImpl(2))
       }
 
       reveal shouldBe false
@@ -407,6 +409,17 @@ class GameViewSpec extends AnyWordSpec with Matchers {
       val game = createGame()
       game.players.foreach(_.addCardToHand(BasicCards.estate))
       game.players(1).addCardsToDeck(List.fill(8)(BasicCards.province))
+
+      val firstPlayerScore = game.players.head.victoryPoints
+      val secondPlayerScore = game.players(1).victoryPoints
+      if (firstPlayerScore < secondPlayerScore) {
+        List.fill(secondPlayerScore - firstPlayerScore)(BasicCards.estate)
+          .foreach(game.players.head.addCardToHand)
+      } else if (secondPlayerScore < firstPlayerScore) {
+        List.fill(firstPlayerScore - secondPlayerScore)(BasicCards.estate)
+          .foreach(game.players(1).addCardToHand)
+      }
+
       game.advancePhase()
       game.currentPlayer.addMoney(64)
       game.currentPlayer.addBuys(7)

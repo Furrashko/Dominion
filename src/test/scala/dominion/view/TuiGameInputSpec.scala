@@ -11,12 +11,8 @@ class TuiGameInputSpec extends AnyWordSpec with Matchers {
 
   private type TestObserver = CollectingObserver[GameControllerEvent]
 
-  private def createGame(): Game =
-    new Game(
-      Vector(Player(1), Player(2)),
-      GameMode.StandardDeck,
-      Some(PlaySet.FirstGame)
-    )
+  private def createGame(): GameModel =
+    GameFactory.create(2, GameMode.StandardDeck, Some(PlaySet.FirstGame))
 
   private def createController(): (GameController, TestObserver) = {
     val controller = new GameController(createGame())

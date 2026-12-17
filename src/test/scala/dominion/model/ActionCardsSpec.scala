@@ -1,8 +1,8 @@
 
 package dominion.model
 
-import dominion.model.actioncard.*
-import dominion.model.playset.PlaySetCatalog
+import dominion.model.impl.*
+import dominion.model.impl.actioncard.*
 import dominion.util.PlaySet
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -10,8 +10,8 @@ import org.scalatest.wordspec.AnyWordSpec
 class ActionCardsSpec extends AnyWordSpec with Matchers {
 
   private def context(
-                       player: Player,
-                       opponent: Player,
+                       player: PlayerImpl,
+                       opponent: PlayerImpl,
                        decisions: DecisionProvider = DecisionProvider.default
                      ): ActionContext = {
     val game = new Game(
@@ -20,7 +20,7 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
       Some(PlaySet.FirstGame)
     )
 
-    new ActionContext(
+    new ActionContextImpl(
       game,
       player,
       game.playTable,
@@ -31,8 +31,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
   "Cellar" should {
 
     "discard selected cards and draw the same amount" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       val copper = BasicCards.copper
       player.addCardToHand(copper)
@@ -55,8 +55,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "allow playing without discarding cards" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       val actionContext = context(player, opponent)
 
@@ -67,8 +67,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "reject an invalid selection" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       player.addCardToHand(BasicCards.copper)
 
@@ -88,7 +88,7 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "reject selecting more cards than are in hand" in {
-      val player = new Player(1)
+      val player = new PlayerImpl(1)
       player.addCardToHand(BasicCards.copper)
 
       val decisions = new DecisionProvider {
@@ -100,7 +100,7 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
       }
 
       an[IllegalArgumentException] should be thrownBy {
-        new Cellar().play(context(player, new Player(2), decisions))
+        new Cellar().play(context(player, new PlayerImpl(2), decisions))
       }
     }
   }
@@ -108,8 +108,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
   "Militia" should {
 
     "add two money and make opponents discard down to three cards" in {
-      val attacker = new Player(1)
-      val opponent = new Player(2)
+      val attacker = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       opponent.addCardsToDeck(
         List.fill(5)(BasicCards.copper)
@@ -126,8 +126,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "not force opponents with three or fewer cards to discard" in {
-      val attacker = new Player(1)
-      val opponent = new Player(2)
+      val attacker = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       opponent.addCardsToDeck(
         List.fill(3)(BasicCards.copper)
@@ -141,8 +141,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "not force opponents with Moat to discard when the attack is blocked" in {
-      val attacker = new Player(1)
-      val opponent = new Player(2)
+      val attacker = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       opponent.addCardsToDeck(
         List.fill(4)(BasicCards.copper)
@@ -163,8 +163,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "allow opponents to decline revealing Moat" in {
-      val attacker = new Player(1)
-      val opponent = new Player(2)
+      val attacker = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       opponent.addCardsToDeck(
         List.fill(4)(BasicCards.copper)
@@ -185,8 +185,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "reject an invalid discard selection" in {
-      val attacker = new Player(1)
-      val opponent = new Player(2)
+      val attacker = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       opponent.addCardsToDeck(
         List.fill(5)(BasicCards.copper)
@@ -210,8 +210,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
   "Mine" should {
 
     "trash a treasure and gain a more expensive treasure to hand" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       player.addCardToHand(BasicCards.copper)
 
@@ -239,10 +239,10 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "do nothing when no treasure can be trashed" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
-      player.addCardToHand(new ActionCard("Action", 2) {})
+      player.addCardToHand(new BaseActionCard("Action", 2) {})
 
       val actionContext = context(player, opponent)
 
@@ -252,9 +252,9 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "reject selecting a non-treasure card for trashing" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
-      val action = new ActionCard("Action", 2) {}
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
+      val action = new BaseActionCard("Action", 2) {}
 
       player.addCardToHand(action)
 
@@ -271,8 +271,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "not gain a card when the selected gain is invalid" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       player.addCardToHand(BasicCards.copper)
 
@@ -287,7 +287,7 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
                                        candidates: List[Card],
                                        maxCost: Int
                                      ): Option[Card] =
-          Some(new TreasureCard("Foreign", 0, 1))
+          Some(new TreasureCardImpl("Foreign", 0, 1))
       }
 
       new Mine().play(context(player, opponent, decisions))
@@ -300,8 +300,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
   "Moat" should {
 
     "draw two cards" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       player.addCardsToDeck(
         List(BasicCards.copper, BasicCards.silver)
@@ -314,8 +314,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "draw fewer than two cards when the deck is insufficient" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       player.addCardToDeck(BasicCards.copper)
 
@@ -328,8 +328,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
   "Remodel" should {
 
     "trash a card and gain a card costing at most two more" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       player.addCardToHand(BasicCards.copper)
 
@@ -354,8 +354,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "do nothing when no card is selected for trashing" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       player.addCardToHand(BasicCards.copper)
 
@@ -373,8 +373,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "reject a card that is not in the hand" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       val decisions = new DecisionProvider {
         override def chooseCardToTrash(
@@ -390,8 +390,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "not gain a card when the selected card is invalid" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       player.addCardToHand(BasicCards.copper)
 
@@ -406,7 +406,7 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
                                        candidates: List[Card],
                                        maxCost: Int
                                      ): Option[Card] =
-          Some(new TreasureCard("Foreign", 0, 1))
+          Some(new TreasureCardImpl("Foreign", 0, 1))
       }
 
       new Remodel().play(context(player, opponent, decisions))
@@ -418,8 +418,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
   "Workshop" should {
 
     "gain a card costing at most four to the discard pile" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       val decisions = new DecisionProvider {
         override def chooseCardToGain(
@@ -436,8 +436,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "do nothing when no card is selected" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       val decisions = new DecisionProvider {
         override def chooseCardToGain(
@@ -453,8 +453,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
     }
 
     "ignore an invalid selected card" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       val decisions = new DecisionProvider {
         override def chooseCardToGain(
@@ -462,7 +462,7 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
                                        candidates: List[Card],
                                        maxCost: Int
                                      ): Option[Card] =
-          Some(new TreasureCard("Foreign", 0, 1))
+          Some(new TreasureCardImpl("Foreign", 0, 1))
       }
 
       new Workshop().play(context(player, opponent, decisions))
@@ -474,8 +474,8 @@ class ActionCardsSpec extends AnyWordSpec with Matchers {
   "Woodcutter" should {
 
     "add two money and one buy" in {
-      val player = new Player(1)
-      val opponent = new Player(2)
+      val player = new PlayerImpl(1)
+      val opponent = new PlayerImpl(2)
 
       new Woodcutter().play(context(player, opponent))
 

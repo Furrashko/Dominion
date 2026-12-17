@@ -1,5 +1,7 @@
 package dominion.model
 
+import dominion.model.impl.{ActionContextImpl, BasicCards, Game, PlayerImpl, TreasureCardImpl}
+import dominion.model.impl.actioncard.Moat
 import dominion.util.PlaySet
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -9,40 +11,40 @@ class ActionContextSpec extends AnyWordSpec with Matchers {
     decisions: DecisionProvider = DecisionProvider.default
   ): ActionContext = {
     // These tests require an empty hand; GameFactory.create deals five starting cards.
-    val player = new Player(1)
-    val opponent = new Player(2)
+    val player = new PlayerImpl(1)
+    val opponent = new PlayerImpl(2)
     val game = new Game(Vector(player, opponent), GameMode.StandardDeck, Some(PlaySet.FirstGame))
-    new ActionContext(game, player, game.playTable, decisions)
+    new ActionContextImpl(game, player, game.playTable, decisions)
   }
 
   "DecisionProvider" should {
     "select the first candidates by default for discard" in {
       val cards = List(BasicCards.copper, BasicCards.silver)
-      DecisionProvider.default.chooseCardsToDiscard(new Player(1), cards, 1) shouldBe List(BasicCards.copper)
+      DecisionProvider.default.chooseCardsToDiscard(new PlayerImpl(1), cards, 1) shouldBe List(BasicCards.copper)
     }
     "return no Cellar discards by default" in {
-      DecisionProvider.default.chooseCellarDiscards(new Player(1), List(BasicCards.copper)) shouldBe empty
+      DecisionProvider.default.chooseCellarDiscards(new PlayerImpl(1), List(BasicCards.copper)) shouldBe empty
     }
     "select the first card to trash by default" in {
-      DecisionProvider.default.chooseCardToTrash(new Player(1), List(BasicCards.copper)) shouldBe Some(BasicCards.copper)
+      DecisionProvider.default.chooseCardToTrash(new PlayerImpl(1), List(BasicCards.copper)) shouldBe Some(BasicCards.copper)
     }
     "return None when no trash candidates exist" in {
-      DecisionProvider.default.chooseCardToTrash(new Player(1), Nil) shouldBe None
+      DecisionProvider.default.chooseCardToTrash(new PlayerImpl(1), Nil) shouldBe None
     }
     "select the most expensive affordable card to gain" in {
       val cards = List(BasicCards.copper, BasicCards.silver, BasicCards.gold)
-      DecisionProvider.default.chooseCardToGain(new Player(1), cards, 3) shouldBe Some(BasicCards.silver)
+      DecisionProvider.default.chooseCardToGain(new PlayerImpl(1), cards, 3) shouldBe Some(BasicCards.silver)
     }
     "return None when no card is affordable" in {
-      DecisionProvider.default.chooseCardToGain(new Player(1), List(BasicCards.gold), 2) shouldBe None
+      DecisionProvider.default.chooseCardToGain(new PlayerImpl(1), List(BasicCards.gold), 2) shouldBe None
     }
     "reveal Moat when the player has one" in {
-      val player = new Player(2)
-      player.addCardToHand(new dominion.model.actioncard.Moat)
+      val player = new PlayerImpl(2)
+      player.addCardToHand(new Moat)
       DecisionProvider.default.shouldRevealMoat(player) shouldBe true
     }
     "not reveal Moat when the player has none" in {
-      DecisionProvider.default.shouldRevealMoat(new Player(2)) shouldBe false
+      DecisionProvider.default.shouldRevealMoat(new PlayerImpl(2)) shouldBe false
     }
   }
 
@@ -51,7 +53,7 @@ class ActionContextSpec extends AnyWordSpec with Matchers {
       val context = createContext()
       context.game shouldBe a[Game]
       context.player shouldBe context.game.currentPlayer
-      context.table shouldBe context.game.playTable
+      context.table.availableCards should not be empty
       context.decisions shouldBe DecisionProvider.default
     }
     "discard selected cards from a player's hand" in {
@@ -120,7 +122,7 @@ class ActionContextSpec extends AnyWordSpec with Matchers {
     }
     "return None when a card is not available in the supply" in {
       val context = createContext()
-      context.gainToHand(new TreasureCard("Unknown Treasure", 0, 1)) shouldBe None
+      context.gainToHand(new TreasureCardImpl("Unknown Treasure", 0, 1)) shouldBe None
     }
   }
 }

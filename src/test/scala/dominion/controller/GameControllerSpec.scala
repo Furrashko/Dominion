@@ -3,6 +3,8 @@ package dominion.controller
 
 import dominion.controller.impl.{GameController, GameControllerEvent}
 import dominion.model.*
+import dominion.model.impl.BaseActionCard
+import dominion.model.impl.BasicCards
 import dominion.util.{CollectingObserver, PlaySet}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -11,13 +13,16 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
 
   private type TestObserver = CollectingObserver[GameControllerEvent]
 
-  private def createGame(): Game = {
-    val players = Vector(Player(1), Player(2))
-    new Game(players, GameMode.StandardDeck, Some(PlaySet.FirstGame))
+  private def createGame(): GameModel = {
+    val game = GameFactory.create(2, GameMode.StandardDeck, Some(PlaySet.FirstGame))
+    game.players.foreach { player =>
+      player.handCards.foreach(player.removeCardFromHand)
+    }
+    game
   }
 
   private def createController(
-                                game: Game = createGame(),
+                                game: GameModel = createGame(),
                                 decisions: DecisionProvider = DecisionProvider.default
                               ): (GameController, TestObserver) = {
     val controller = new GameController(game, decisions)
@@ -27,7 +32,7 @@ class GameControllerSpec extends AnyWordSpec with Matchers {
   }
 
   private def actionCard(name: String = "Test Action"): ActionCard =
-    new ActionCard(name, 0) {}
+    new BaseActionCard(name, 0) {}
 
   "GameController" should {
 

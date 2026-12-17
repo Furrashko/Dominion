@@ -1,6 +1,6 @@
-
 package dominion.model
 
+import dominion.model.impl.BaseActionCard
 import dominion.model.playset.{PlaySetCatalog, PlaySetDefinition}
 import dominion.util.PlaySet
 import org.scalatest.matchers.should.Matchers
@@ -10,124 +10,106 @@ class PlaySetDefinitionSpec extends AnyWordSpec with Matchers {
 
   private def factories: Vector[() => ActionCard] =
     Vector.tabulate(10) { index =>
-      () => new ActionCard(s"Action $index", index) {}
+      () => new BaseActionCard(s"Action $index", index) {}
     }
 
   "PlaySetDefinition" should {
 
     "create a definition with ten action cards" in {
-      val definition = new PlaySetDefinition(
-        "Test",
-        factories
-      )
+      val definition = PlaySetDefinition.custom("Test", factories)
 
-      definition.name shouldBe "Test"
-      definition.actionCardFactories should have size 10
+      definition.name.shouldBe("Test")
+      definition.actionCardFactories.size.shouldBe(10)
     }
 
     "create action cards from its factories" in {
-      val definition = new PlaySetDefinition(
-        "Test",
-        factories
-      )
-
+      val definition = PlaySetDefinition.custom("Test", factories)
       val cards = definition.createActionCards
 
-      cards should have size 10
-      cards.map(_.name).distinct should have size 10
+      cards.size.shouldBe(10)
+      cards.map(_.name).distinct.size.shouldBe(10)
     }
 
     "return the action card names" in {
-      val definition = new PlaySetDefinition(
-        "Test",
-        factories
-      )
+      val definition = PlaySetDefinition.custom("Test", factories)
 
-      definition.actionCardNames shouldBe
+      definition.actionCardNames.shouldBe(
         (0 until 10).map(index => s"Action $index").toVector
+      )
     }
 
     "create fresh card instances on every call" in {
-      val definition = new PlaySetDefinition(
-        "Test",
-        factories
-      )
-
+      val definition = PlaySetDefinition.custom("Test", factories)
       val first = definition.createActionCards
       val second = definition.createActionCards
 
       first.zip(second).foreach { case (left, right) =>
-        (left eq right) shouldBe false
+        (left eq right).shouldBe(false)
       }
     }
 
     "reject an empty name" in {
       an[IllegalArgumentException] should be thrownBy {
-        new PlaySetDefinition("", factories)
+        PlaySetDefinition.custom("", factories)
       }
     }
 
     "reject a whitespace-only name" in {
       an[IllegalArgumentException] should be thrownBy {
-        new PlaySetDefinition("   ", factories)
+        PlaySetDefinition.custom("   ", factories)
       }
     }
 
     "reject fewer than ten factories" in {
       an[IllegalArgumentException] should be thrownBy {
-        new PlaySetDefinition("Test", factories.take(9))
+        PlaySetDefinition.custom("Test", factories.take(9))
       }
     }
 
     "reject more than ten factories" in {
       an[IllegalArgumentException] should be thrownBy {
-        new PlaySetDefinition(
+        PlaySetDefinition.custom(
           "Test",
-          factories :+ (() => new ActionCard("Extra", 0) {})
+          factories :+ (() => new BaseActionCard("Extra", 0) {})
         )
       }
     }
 
     "reject duplicate action card names" in {
       val duplicateFactories = Vector.fill(10)(
-        () => new ActionCard("Duplicate", 0) {}
+        () => new BaseActionCard("Duplicate", 0) {}
       )
 
       an[IllegalArgumentException] should be thrownBy {
-        new PlaySetDefinition("Test", duplicateFactories)
+        PlaySetDefinition.custom("Test", duplicateFactories)
       }
     }
 
     "allow custom definitions" in {
-      val definition = PlaySetDefinition.custom(
-        "Custom",
-        factories
-      )
+      val definition = PlaySetDefinition.custom("Custom", factories)
 
-      definition.name shouldBe "Custom"
-      definition.createActionCards should have size 10
+      definition.name.shouldBe("Custom")
+      definition.createActionCards.size.shouldBe(10)
     }
   }
 
   "PlaySetCatalog" should {
 
     "provide the FirstGame definition" in {
-      val definition =
-        PlaySetCatalog.definition(PlaySet.FirstGame)
+      val definition = PlaySetCatalog.definition(PlaySet.FirstGame)
 
-      definition.name shouldBe "First Game"
-      definition.createActionCards should have size 10
+      definition.name.shouldBe("First Game")
+      definition.createActionCards.size.shouldBe(10)
     }
 
     "provide only implemented PlaySets" in {
-      PlaySetCatalog.availablePlaySets shouldBe
-        Vector(PlaySet.FirstGame)
+      PlaySetCatalog.availablePlaySets.shouldBe(Vector(PlaySet.FirstGame))
     }
 
     "sort available PlaySets by identifier" in {
       val available = PlaySetCatalog.availablePlaySets
 
-      available shouldBe available.sortBy(_.id)
+      available.shouldBe(available.sortBy(_.id))
     }
 
     "reject an unimplemented PlaySet" in {
@@ -143,13 +125,10 @@ class PlaySetDefinitionSpec extends AnyWordSpec with Matchers {
     }
 
     "create custom definitions through the catalog" in {
-      val definition = PlaySetCatalog.customDefinition(
-        "Custom",
-        factories
-      )
+      val definition = PlaySetCatalog.customDefinition("Custom", factories)
 
-      definition.name shouldBe "Custom"
-      definition.actionCardNames should have size 10
+      definition.name.shouldBe("Custom")
+      definition.actionCardNames.size.shouldBe(10)
     }
   }
 }

@@ -13,11 +13,7 @@ class GameLauncherSpec extends AnyWordSpec with Matchers {
     "accept a game without starting anything" in {
       noException should be thrownBy {
         GameLauncher.noop.launch(
-          new Game(
-            Vector(Player(1), Player(2)),
-            GameMode.StandardDeck,
-            Some(PlaySet.FirstGame)
-          )
+          GameFactory.create(2, GameMode.StandardDeck, Some(PlaySet.FirstGame))
         )
       }
     }
